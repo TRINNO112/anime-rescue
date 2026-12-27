@@ -258,7 +258,7 @@ def build_companions():
         "muichiro": {"dir": raw_root / "muichiro", "flipDefault": True, "maxWalk": 12, "maxAtk": 10, "maxH": 128, "pixel": False},
         "chuuya": {"dir": raw_root / "chuuya", "flipDefault": True, "maxWalk": 12, "maxAtk": 10, "maxH": 128, "pixel": False},
         "yuta": {"dir": raw_root / "yuta", "flipDefault": False, "maxWalk": 12, "maxAtk": 12, "maxH": 128, "pixel": False},
-        "giyu": {"dir": raw_root / "giyu", "flipDefault": False, "maxWalk": 8, "maxAtk": 10, "maxH": 80, "pixel": True},
+        "giyu": {"dir": raw_root / "giyu", "flipDefault": False, "maxWalk": 8, "maxAtk": 10, "maxH": 128, "pixel": False},
     }
     groups = {}
     flip_map = {}

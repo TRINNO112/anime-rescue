@@ -807,8 +807,25 @@ export function createGameEngine({
       (boss.active && !boss.defeated && Math.abs(boss.x - player.x) < 250);
     drawCompanions(ctx, getActiveRescues(), player, cameraX, frames, nearEnemy);
 
-    // 10. Akari
-    if (player.invulnFrames % 4 < 2) {
+    // 10. Akari (always drawn in front with unmistakable hero spotlight ring & ▼ pointer!)
+    const akariCx = player.x - cameraX + player.width / 2;
+    const akariGy = player.y + player.height + 2;
+    const heroPulse = 0.5 + 0.5 * Math.sin(frames / 9);
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 59, 107, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(akariCx, akariGy - 1, 22 + heroPulse * 3, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 209, 59, 0.85)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(akariCx, akariGy - 1, 18 + heroPulse * 2, 4.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    const isBlink = player.invulnFrames > 0 && player.invulnFrames % 6 < 3;
+    {
       let state = 'idle';
       if (Math.abs(player.vx) > 0.4 || !player.isGrounded || player.attackAnimFrames > 0) {
         player.poseMode = null;
@@ -829,13 +846,28 @@ export function createGameEngine({
         'akari',
         state,
         Math.floor(frames / (state === 'attack' ? 3 : 5)),
-        player.x - cameraX + player.width / 2,
-        player.y + player.height + 2,
-        72,
+        akariCx,
+        akariGy,
+        76,
         player.facingLeft,
-        { flipDefault: false, smooth: false }
+        { flipDefault: false, smooth: false, alpha: isBlink ? 0.48 : 1 }
       );
     }
+
+    // Crisp floating ▼ hero marker above Akari's head
+    const arrowY = akariGy - 86 + Math.sin(frames / 8) * 3;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(akariCx - 6, arrowY - 7);
+    ctx.lineTo(akariCx + 6, arrowY - 7);
+    ctx.lineTo(akariCx, arrowY + 2);
+    ctx.closePath();
+    ctx.fillStyle = '#ffd13b';
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#ff3b6b';
+    ctx.stroke();
+    ctx.restore();
 
     // Water Shield aura bubble
     if (player.shieldTimer > 0) {

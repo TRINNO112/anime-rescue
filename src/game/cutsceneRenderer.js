@@ -69,7 +69,7 @@ export function drawRescueCutscene(ctx, cutsceneData, viewW, viewH, frames) {
     spriteY,
     compact ? 98 : 118,
     false,
-    { flipDefault: Boolean(flipMap[char.id]), smooth: char.id !== 'giyu' }
+    { flipDefault: Boolean(flipMap[char.id]), smooth: true }
   );
 
   // Dialogue card

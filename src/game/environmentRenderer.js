@@ -328,9 +328,9 @@ export class EnvironmentRenderer {
 
       if (animeChar) {
         const flipMap = atlases?.companions?.flipDefault || {};
-        drawAtlasFrame(ctx, 'companions', `${animeChar.id}_walk`, 0, midX, bottom - 3, 46, false, {
+        drawAtlasFrame(ctx, 'companions', `${animeChar.id}_walk`, 0, midX, bottom - 3, 48, false, {
           flipDefault: Boolean(flipMap[animeChar.id]),
-          smooth: animeChar.id !== 'giyu',
+          smooth: true,
         });
       }
       ctx.restore();
