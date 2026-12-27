@@ -294,7 +294,7 @@ def build_companions():
     raw_root = ROOT / "raw_sprites"
     specs = {
         "muichiro": {"dir": raw_root / "muichiro", "flipDefault": True, "maxWalk": 12, "maxAtk": 14, "maxH": 128, "pixel": False, "preAligned": True},
-        "chuuya": {"dir": raw_root / "chuuya", "flipDefault": True, "maxWalk": 12, "maxAtk": 10, "maxH": 128, "pixel": False, "preAligned": False},
+        "chuuya": {"dir": raw_root / "chuuya", "flipDefault": True, "maxWalk": 12, "maxAtk": 14, "maxH": 128, "pixel": False, "preAligned": True},
         "yuta": {"dir": raw_root / "yuta", "flipDefault": False, "maxWalk": 12, "maxAtk": 12, "maxH": 128, "pixel": False, "preAligned": False},
         "giyu": {"dir": raw_root / "giyu", "flipDefault": False, "maxWalk": 12, "maxAtk": 14, "maxH": 128, "pixel": False, "preAligned": True},
     }
