@@ -1038,7 +1038,7 @@
 .ld-retry { margin-top: 14px; }
 
 /* ==========================================================================
-   REDESIGNED VICTORY ENDING PAGE (Matches Start Screen Glass Aesthetic!)
+   VICTORY FINALE POSTCARD (Zero-jitter fixed slots, cinematic editorial look)
    ========================================================================== */
 .victory-shell {
   position: fixed;
@@ -1046,241 +1046,360 @@
   width: 100dvw;
   height: 100dvh;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: calc(10px + var(--sat)) calc(14px + var(--sar)) calc(16px + var(--sab)) calc(14px + var(--sal));
+  padding: calc(14px + var(--sat)) calc(22px + var(--sar)) calc(14px + var(--sab)) calc(28px + var(--sal));
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   background:
-    radial-gradient(ellipse at 50% -18%, rgba(255, 209, 59, 0.24), transparent 55%),
-    radial-gradient(ellipse at 85% 110%, rgba(255, 59, 107, 0.25), transparent 55%),
-    #06040f;
+    radial-gradient(ellipse 68% 58% at 24% 58%, rgba(255, 198, 92, 0.14), transparent 68%),
+    radial-gradient(ellipse 56% 52% at 78% 18%, rgba(255, 77, 121, 0.14), transparent 65%),
+    linear-gradient(170deg, #0b0818 0%, #06040e 58%, #090612 100%);
 }
 
-.vc-confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
-.vc-confetti-piece {
+.vc-sky-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 224, 150, 0.08), transparent 46%),
+    radial-gradient(circle at 18% 92%, rgba(255, 59, 107, 0.09), transparent 42%);
+}
+
+.vc-embers {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.vc-ember {
   position: absolute;
-  top: -10%;
-  width: var(--cw);
-  height: var(--ch);
-  background: var(--cc);
-  border-radius: 2px;
-  opacity: 0.75;
-  animation: cfFall var(--cf) linear var(--cd) infinite, cfSpin var(--cs) linear infinite;
-}
-@keyframes cfFall {
-  0% { transform: translateY(0) translateX(0); opacity: 0; }
-  8% { opacity: 0.85; }
-  90% { opacity: 0.55; }
-  100% { transform: translateY(110dvh) translateX(var(--cx)); opacity: 0; }
-}
-@keyframes cfSpin {
-  to { transform: rotateZ(360deg) rotateX(360deg); }
+  width: var(--es);
+  height: var(--es);
+  border-radius: 50%;
+  background: var(--ec);
+  box-shadow: 0 0 10px var(--ec);
+  opacity: 0.25;
+  animation: vcEmberPulse var(--ed) ease-in-out var(--edel) infinite;
 }
 
-.vc-topbar { position: relative; z-index: 2; }
-.vc-vert { z-index: 1; }
+@keyframes vcEmberPulse {
+  0%, 100% { opacity: 0.14; }
+  50% { opacity: 0.58; }
+}
 
-.vc-layout {
+.vc-vert { z-index: 1; opacity: 0.28; }
+
+.vc-header {
+  position: relative;
+  z-index: 2;
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 224, 150, 0.18);
+  flex-shrink: 0;
+}
+
+.vc-header-left {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vc-title {
+  margin: 0;
+  font-family: 'Cinzel Decorative', serif;
+  font-weight: 900;
+  font-size: clamp(19px, 3vw, 30px);
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #fffdf4 0%, #ffe08a 58%, #f2a950 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.vc-subtitle {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(7px, 0.9vw, 9px);
+  letter-spacing: 0.14em;
+  color: rgba(255, 234, 185, 0.62);
+}
+
+.vc-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.vc-score {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 219, 128, 0.88);
+}
+
+.vc-mute-btn {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+
+.vc-content {
   position: relative;
   z-index: 2;
   flex: 1;
   min-height: 0;
-  max-width: 1060px;
+  max-width: 1080px;
   width: 100%;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(290px, 1.05fr) minmax(300px, 1.25fr);
-  gap: 12px;
+  grid-template-columns: minmax(290px, 0.96fr) minmax(320px, 1.24fr);
+  gap: clamp(16px, 3vw, 34px);
   align-items: center;
 }
 
-.vc-hero-card {
-  padding: 18px 16px;
-  border-radius: 22px;
-  background: linear-gradient(155deg, rgba(255, 59, 107, 0.14), rgba(10, 7, 24, 0.94) 55%);
-  border: 1.5px solid rgba(255, 209, 59, 0.42);
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), inset 0 0 26px rgba(255, 209, 59, 0.1);
+/* Left Column: Rock-Steady Group Portrait on Illuminated Horizon Line */
+.vc-portrait-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0;
 }
 
-.vc-stage-cast {
+.vc-portrait-stage {
+  position: relative;
   width: 100%;
+  max-width: 360px;
+  padding: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vc-halo {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  width: 240px;
+  height: 150px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 198, 92, 0.16), rgba(255, 59, 107, 0.08) 46%, transparent 72%);
+  pointer-events: none;
+}
+
+.vc-lineup {
+  position: relative;
+  z-index: 1;
+  width: 308px;
+  height: 152px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 6px;
-  padding: 10px 4px 4px;
+  gap: 0;
 }
 
-.vc-cast-ally {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  opacity: 0.92;
-  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--ally) 48%, rgba(0, 0, 0, 0.85)));
-}
-
-.vc-cast-hero {
+.vc-ally-slot {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0 6px;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 68px;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.72));
 }
 
-.vc-hero-pedestal {
+.vc-hero-slot {
+  position: relative;
+  flex: 0 0 124px;
+  width: 124px;
+  height: 150px;
+  z-index: 2;
+}
+
+.vc-hero-glow {
   position: absolute;
-  bottom: 12px;
-  width: 104px;
-  height: 20px;
+  left: 50%;
+  bottom: -4px;
+  width: 112px;
+  height: 16px;
+  transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(255, 209, 59, 0.8), rgba(255, 59, 107, 0.4), transparent 72%);
-  filter: blur(4px);
+  background: radial-gradient(ellipse, rgba(255, 209, 99, 0.5), rgba(255, 59, 107, 0.2), transparent 72%);
+  animation: vcGlowBreath 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes vcGlowBreath {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
 }
 
 .vc-hero-sprite {
-  position: relative;
-  z-index: 1;
-  filter: drop-shadow(0 6px 18px rgba(255, 59, 107, 0.65));
-}
-
-.vc-hero-badge {
-  position: relative;
   z-index: 2;
-  margin-top: 2px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ff3b6b, #ffd13b);
-  color: #090511;
-  font-family: 'Press Start 2P', monospace;
-  font-size: 8px;
-  letter-spacing: 0.14em;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 14px rgba(255, 92, 128, 0.26));
 }
 
-.vc-hero-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
+.vc-ally-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-family: 'Yuji Syuku', serif;
+  color: var(--ally);
 }
 
-.vc-chip {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+.vc-floor-line {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 214, 122, 0.58) 25%, rgba(255, 214, 122, 0.78) 50%, rgba(255, 214, 122, 0.58) 75%, transparent);
+}
+
+.vc-summary {
+  margin: 0;
   font-family: 'Bebas Neue', sans-serif;
   font-size: 13px;
-  letter-spacing: 0.12em;
-  color: #e2e8f0;
+  letter-spacing: 0.18em;
+  color: rgba(235, 226, 205, 0.72);
+  text-transform: uppercase;
 }
 
-.vc-chip.gold {
-  border-color: rgba(255, 209, 59, 0.55);
-  background: rgba(255, 209, 59, 0.14);
-  color: #ffd13b;
-}
-
-.vc-cta-row {
+.vc-actions {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.vc-story-col {
-  display: flex;
-  flex-direction: column;
   gap: 10px;
 }
 
-.vc-letter-card {
-  padding: 14px 18px;
-  border-radius: 18px;
-  background: rgba(12, 8, 28, 0.92);
-  border: 1.5px solid rgba(255, 209, 59, 0.34);
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+.vc-btn-primary {
+  padding: 9px 22px;
+  border: 1px solid rgba(255, 214, 122, 0.58);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 59, 107, 0.88), rgba(186, 39, 98, 0.92));
+  color: #fffaf0;
+  font-family: 'Cinzel Decorative', serif;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.vc-btn-primary:hover { filter: brightness(1.08); }
+.vc-btn-primary:active { transform: scale(0.97); }
+
+.vc-btn-secondary {
+  padding: 9px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(242, 236, 222, 0.85);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.vc-btn-secondary:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.36); }
+
+/* Right Column: Personal Letter & Minimalist Ally Signatures (No ad-box clutter!) */
+.vc-letter-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
   text-align: left;
 }
 
-.vc-letter-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.vc-letter {
+  padding: 4px 0 4px 16px;
+  border-left: 2px solid rgba(255, 209, 102, 0.48);
+}
+
+.vc-letter-kicker {
+  font-family: 'Cinzel Decorative', serif;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 214, 122, 0.88);
   margin-bottom: 6px;
 }
 
-.vc-msg-from {
-  font-family: 'Cinzel Decorative', serif;
-  font-weight: 900;
-  color: #ffd13b;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-}
-.vc-letter-seal { font-size: 18px; }
-
-.vc-msg-text {
-  font-family: 'Caveat', cursive;
-  font-size: clamp(16px, 2.3vw, 20px);
-  line-height: 1.38;
-  color: #fff6de;
+.vc-letter-p {
   margin: 5px 0;
-}
-.vc-msg-text strong {
-  color: #ff3b6b;
-  font-family: 'Cinzel Decorative', serif;
-  font-size: 0.78em;
-}
-.vc-msg-sign {
-  display: block;
-  text-align: right;
-  font-family: 'Cinzel Decorative', serif;
-  font-weight: 900;
-  font-size: 13px;
-  color: #ff3b6b;
-  margin-top: 4px;
+  font-family: 'Caveat', cursive;
+  font-size: clamp(16px, 2.2vw, 21px);
+  line-height: 1.32;
+  color: rgba(255, 248, 232, 0.92);
 }
 
-.vc-wishes-grid {
+.vc-letter-p em {
+  font-style: normal;
+  color: #ffd982;
+}
+
+.vc-letter-close {
+  color: #fffdf6;
+}
+
+.vc-sign {
+  margin-top: 6px;
+  text-align: right;
+  font-family: 'Caveat', cursive;
+  font-weight: 700;
+  font-size: clamp(18px, 2.2vw, 22px);
+  color: #ff9ab2;
+}
+
+.vc-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 214, 122, 0.3), rgba(255, 255, 255, 0.08) 70%, transparent);
+}
+
+.vc-wishes {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
 }
 
-.vc-wish-card {
+.vc-wish {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 9px 11px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--ally) 38%, rgba(255, 255, 255, 0.08));
-  border-left: 3px solid var(--ally);
-  background: linear-gradient(110deg, color-mix(in srgb, var(--ally) 14%, rgba(10, 7, 24, 0.9)), rgba(10, 7, 24, 0.9));
-  text-align: left;
+  min-width: 0;
 }
 
-.vc-wish-kanji {
-  flex: 0 0 28px;
-  height: 28px;
-  border-radius: 8px;
+.vc-wish-glyph {
+  flex: 0 0 22px;
+  height: 22px;
+  margin-top: 2px;
   display: grid;
   place-items: center;
   font-family: 'Yuji Syuku', serif;
-  font-size: 16px;
+  font-size: 14px;
   color: var(--ally);
-  background: color-mix(in srgb, var(--ally) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--ally) 40%, transparent);
+  opacity: 0.92;
 }
 
-.vc-wish-copy {
+.vc-wish-body {
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -1289,33 +1408,28 @@
 
 .vc-wish-name {
   font-family: 'Bebas Neue', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.14em;
   color: var(--ally);
-  font-size: 13px;
-  letter-spacing: 0.12em;
 }
 
-.vc-wish-text {
+.vc-wish-quote {
   font-family: 'Caveat', cursive;
-  color: #fff3d6;
-  font-size: 14px;
-  line-height: 1.25;
+  font-size: 14.5px;
+  line-height: 1.18;
+  color: rgba(244, 236, 219, 0.8);
 }
 
-@media (max-width: 820px) {
-  .vc-layout { grid-template-columns: 1fr; }
-  .vc-hero-card { padding: 12px; gap: 10px; }
-  .vc-wishes-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
-@media (max-width: 560px) {
-  .vc-wishes-grid { grid-template-columns: 1fr; }
+@media (max-width: 720px) {
+  .vc-content { grid-template-columns: 1fr; gap: 14px; }
+  .vc-wishes { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 680px) {
   .stage-pills { grid-template-columns: repeat(2, 1fr); }
 }
 
-/* Compact phone landscape polish (360-420px tall screens!) */
+/* Compact phone landscape polish (fits even ~290-390px tall Android Chrome viewports!) */
 @media (max-height: 440px) and (orientation: landscape) {
   .start-shell { padding: calc(6px + var(--sat)) calc(12px + var(--sar)) calc(6px + var(--sab)) calc(12px + var(--sal)); gap: 5px; }
   .carousel-panel { padding: 8px 40px; gap: 14px; }
@@ -1324,21 +1438,41 @@
   .car-chip { padding: 3px 8px; font-size: 10px; }
   .stage-pill { padding: 4px 7px; }
   .hud-overlay { top: calc(4px + var(--sat)); }
-  .victory-shell { padding: calc(6px + var(--sat)) calc(12px + var(--sar)) calc(8px + var(--sab)) calc(12px + var(--sal)); gap: 6px; }
-  .vc-layout { grid-template-columns: minmax(260px, 0.95fr) minmax(300px, 1.35fr); gap: 8px; align-items: stretch; }
-  .vc-hero-card { padding: 8px 10px; gap: 6px; justify-content: center; }
-  .vc-stage-cast { transform: scale(0.84); transform-origin: center bottom; padding: 0; margin-top: -12px; }
-  .vc-chip { padding: 2px 8px; font-size: 11px; }
-  .vc-cta-row .ts-play { padding: 8px 18px; font-size: 12px; }
-  .vc-cta-row .btn-ghost { padding: 7px 14px; font-size: 10px; }
-  .vc-story-col { gap: 6px; justify-content: center; }
-  .vc-letter-card { padding: 8px 12px; }
-  .vc-letter-head { margin-bottom: 3px; }
-  .vc-msg-text { font-size: 13.5px; line-height: 1.2; margin: 2px 0; }
-  .vc-msg-sign { font-size: 11px; margin-top: 2px; }
-  .vc-wishes-grid { gap: 5px; }
-  .vc-wish-card { padding: 5px 8px; }
-  .vc-wish-kanji { flex: 0 0 22px; height: 22px; font-size: 13px; }
-  .vc-wish-name { font-size: 11px; }
-  .vc-wish-text { font-size: 12px; line-height: 1.15; }
+
+  .victory-shell {
+    padding: calc(6px + var(--sat)) calc(14px + var(--sar)) calc(8px + var(--sab)) calc(22px + var(--sal));
+    gap: 6px;
+  }
+  .vc-header { padding-bottom: 4px; }
+  .vc-title { font-size: 19px; }
+  .vc-subtitle { font-size: 7px; }
+  .vc-score { font-size: 13px; }
+  .vc-mute-btn { width: 26px; height: 26px; font-size: 11px; }
+  .vc-content {
+    grid-template-columns: minmax(256px, 0.92fr) minmax(300px, 1.38fr);
+    gap: 14px;
+    align-items: center;
+  }
+  .vc-portrait-col { gap: 5px; }
+  .vc-portrait-stage { padding: 0; }
+  .vc-lineup {
+    width: 280px;
+    height: 120px;
+    transform: scale(0.82);
+    transform-origin: center bottom;
+    margin-top: -18px;
+  }
+  .vc-summary { font-size: 11px; letter-spacing: 0.14em; }
+  .vc-btn-primary { padding: 6px 16px; font-size: 10px; }
+  .vc-btn-secondary { padding: 6px 13px; font-size: 11px; }
+  .vc-letter-col { gap: 6px; }
+  .vc-letter { padding: 1px 0 1px 12px; }
+  .vc-letter-kicker { font-size: 9.5px; margin-bottom: 2px; }
+  .vc-letter-p { font-size: 14px; line-height: 1.18; margin: 2px 0; }
+  .vc-sign { font-size: 15px; margin-top: 2px; }
+  .vc-wishes { gap: 4px 12px; }
+  .vc-wish { gap: 5px; }
+  .vc-wish-glyph { flex: 0 0 18px; height: 18px; font-size: 12px; margin-top: 1px; }
+  .vc-wish-name { font-size: 10.5px; }
+  .vc-wish-quote { font-size: 12px; line-height: 1.12; }
 }
