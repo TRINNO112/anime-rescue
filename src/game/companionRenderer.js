@@ -49,7 +49,7 @@ export function drawCompanions(ctx, activeRescues, player, cameraX, frames, near
         : `${char.id}_walk`;
 
     const frameCount = atlases.companions?.frames?.[groupName]?.length || 1;
-    const speedDiv = shouldAttack ? (frameCount <= 5 ? 7 : 4) : (frameCount <= 5 ? 8 : 5);
+    const speedDiv = shouldAttack ? (frameCount <= 5 ? 6 : 4) : (frameCount <= 5 ? 6 : 5);
     const frameIdx = shouldAttack || isMoving || groupName.endsWith('_idle')
       ? Math.floor(frames / speedDiv)
       : 0;

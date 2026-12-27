@@ -255,22 +255,31 @@ def build_companions():
     print("[2/5] Packing Companions...")
     raw_root = ROOT / "raw_sprites"
     specs = {
-        "muichiro": {"dir": raw_root / "muichiro", "flipDefault": True, "maxWalk": 12, "maxAtk": 10, "maxH": 128, "pixel": False},
-        "chuuya": {"dir": raw_root / "chuuya", "flipDefault": True, "maxWalk": 12, "maxAtk": 10, "maxH": 128, "pixel": False},
-        "yuta": {"dir": raw_root / "yuta", "flipDefault": False, "maxWalk": 12, "maxAtk": 12, "maxH": 128, "pixel": False},
-        "giyu": {"dir": raw_root / "giyu", "flipDefault": False, "maxWalk": 8, "maxAtk": 10, "maxH": 128, "pixel": False},
+        "muichiro": {"dir": raw_root / "muichiro", "flipDefault": True, "maxWalk": 12, "maxAtk": 10, "maxH": 128, "pixel": False, "preAligned": False},
+        "chuuya": {"dir": raw_root / "chuuya", "flipDefault": True, "maxWalk": 12, "maxAtk": 10, "maxH": 128, "pixel": False, "preAligned": False},
+        "yuta": {"dir": raw_root / "yuta", "flipDefault": False, "maxWalk": 12, "maxAtk": 12, "maxH": 128, "pixel": False, "preAligned": False},
+        "giyu": {"dir": raw_root / "giyu", "flipDefault": False, "maxWalk": 8, "maxAtk": 12, "maxH": 128, "pixel": False, "preAligned": True},
     }
     groups = {}
     flip_map = {}
     for cid, cfg in specs.items():
         flip_map[cid] = cfg["flipDefault"]
-        walk_raw = [crop_and_resize(Image.open(p), max_h=cfg["maxH"], pixel_art=cfg["pixel"]) for p in list_frames(cfg["dir"] / "walking")]
-        atk_raw = [crop_and_resize(Image.open(p), max_h=cfg["maxH"], pixel_art=cfg["pixel"]) for p in list_frames(cfg["dir"] / "attack")]
-        groups[f"{cid}_walk"] = dedupe_frames(walk_raw, cfg["maxWalk"])
-        groups[f"{cid}_attack"] = dedupe_frames(atk_raw, cfg["maxAtk"])
-        if (cfg["dir"] / "idle").exists():
-            idle_raw = [crop_and_resize(Image.open(p), max_h=cfg["maxH"], pixel_art=cfg["pixel"]) for p in list_frames(cfg["dir"] / "idle")]
-            groups[f"{cid}_idle"] = dedupe_frames(idle_raw, 8)
+        if cfg["preAligned"]:
+            walk_raw = [Image.open(p).convert("RGBA") for p in list_frames(cfg["dir"] / "walking")]
+            atk_raw = [Image.open(p).convert("RGBA") for p in list_frames(cfg["dir"] / "attack")]
+            groups[f"{cid}_walk"] = dedupe_frames(walk_raw, cfg["maxWalk"])
+            groups[f"{cid}_attack"] = dedupe_frames(atk_raw, cfg["maxAtk"])
+            if (cfg["dir"] / "idle").exists():
+                idle_raw = [Image.open(p).convert("RGBA") for p in list_frames(cfg["dir"] / "idle")]
+                groups[f"{cid}_idle"] = dedupe_frames(idle_raw, 8)
+        else:
+            walk_raw = [crop_and_resize(Image.open(p), max_h=cfg["maxH"], pixel_art=cfg["pixel"]) for p in list_frames(cfg["dir"] / "walking")]
+            atk_raw = [crop_and_resize(Image.open(p), max_h=cfg["maxH"], pixel_art=cfg["pixel"]) for p in list_frames(cfg["dir"] / "attack")]
+            groups[f"{cid}_walk"] = dedupe_frames(walk_raw, cfg["maxWalk"])
+            groups[f"{cid}_attack"] = dedupe_frames(atk_raw, cfg["maxAtk"])
+            if (cfg["dir"] / "idle").exists():
+                idle_raw = [crop_and_resize(Image.open(p), max_h=cfg["maxH"], pixel_art=cfg["pixel"]) for p in list_frames(cfg["dir"] / "idle")]
+                groups[f"{cid}_idle"] = dedupe_frames(idle_raw, 8)
     return pack_atlas(
         groups, OUT / "companions.webp", OUT / "companions.json",
         max_width=1536, lossless=False, quality=86,
