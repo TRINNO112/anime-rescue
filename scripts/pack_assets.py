@@ -112,6 +112,24 @@ def dedupe_frames(frames: list[Image.Image], max_frames: int | None = None) -> l
     return [frames[round(i * (len(frames) - 1) / (max_frames - 1))] for i in range(max_frames)]
 
 
+def akari_boot_anchor(im: Image.Image) -> float:
+    """Measure horizontal center of Akari's indigo/violet boots so her crimson/silver sword tip never pulls the ring off-center."""
+    rgba = im.convert("RGBA")
+    w, h = rgba.size
+    px = rgba.load()
+    xs_boot = [
+        x
+        for y in range(int(h * 0.68), h)
+        for x in range(w)
+        if px[x, y][3] > 25 and px[x, y][2] > px[x, y][0] + 6 and px[x, y][2] > px[x, y][1] + 12 and px[x, y][2] > 45
+    ]
+    if len(xs_boot) >= 16:
+        return round(max(0.14, min(0.86, (sum(xs_boot) / len(xs_boot)) / max(1, w))), 3)
+    y_lo = int(h * 0.82)
+    xs = [x for y in range(y_lo, h) for x in range(w) if px[x, y][3] > 25]
+    return round(max(0.14, min(0.86, (sum(xs) / len(xs)) / max(1, w))), 3) if xs else 0.5
+
+
 def pack_atlas(
     named_groups: dict[str, list[Image.Image]],
     out_image: Path,
@@ -120,6 +138,7 @@ def pack_atlas(
     lossless: bool = True,
     quality: int = 88,
     meta_extra: dict | None = None,
+    anchor_fn=None,
 ) -> dict:
     """Shelf-pack all named frame lists into a single padded WebP sprite sheet."""
     items = []
@@ -153,12 +172,15 @@ def pack_atlas(
     frames_meta: dict[str, list[dict]] = {k: [None] * len(v) for k, v in named_groups.items()}
     for group_name, idx, px, py, w, h, im in placements:
         sheet.paste(im, (px, py), im)
-        # Measure horizontal centroid of the bottom 18% opaque pixels (actual feet!)
-        alpha = im.getchannel("A")
-        apx = alpha.load()
-        y_lo = int(h * 0.82)
-        xs = [x for y in range(y_lo, h) for x in range(w) if apx[x, y] > 25]
-        ax = round(max(0.14, min(0.86, (sum(xs) / len(xs)) / max(1, w))), 3) if xs else 0.5
+        if anchor_fn is not None:
+            ax = anchor_fn(im)
+        else:
+            # Measure horizontal centroid of the bottom 18% opaque pixels (actual feet!)
+            alpha = im.getchannel("A")
+            apx = alpha.load()
+            y_lo = int(h * 0.82)
+            xs = [x for y in range(y_lo, h) for x in range(w) if apx[x, y] > 25]
+            ax = round(max(0.14, min(0.86, (sum(xs) / len(xs)) / max(1, w))), 3) if xs else 0.5
         frames_meta[group_name][idx] = {"x": px, "y": py, "w": w, "h": h, "ax": ax}
 
     out_image.parent.mkdir(parents=True, exist_ok=True)
@@ -246,15 +268,25 @@ def save_env_webp(src: Path, dest_name: str, trim_alpha: bool = False) -> tuple[
 def build_akari():
     print("[1/5] Packing Akari...")
     akari_dir = ROOT / "raw_sprites" / "D Type"
+    # Curate cohesive frame sets so no pose flickers into unrelated stances:
+    # - idle: 000..008 (consistent standing silhouette; drops abrupt A-stance shift in 009..012)
+    # - hurt: 139..140 (clean hit recoil stagger; drops midair flip/backwards-sword recovery frames)
+    # - victory: 240..241 (planted wide stance with crimson sword raised skyward; drops crouch/sprint/floating frames)
+    idle_files = list_frames(akari_dir / "idle")[:9]
+    hurt_files = list_frames(akari_dir / "hurt_recovery")[:2]
+    victory_files = [p for p in list_frames(akari_dir / "heroic_pose") if p.stem in {"240", "241"}]
     groups = {
-        "idle": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in list_frames(akari_dir / "idle")],
+        "idle": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in idle_files],
         "running": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in list_frames(akari_dir / "running")],
         "jump": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in list_frames(akari_dir / "jump")],
         "attack": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in list_frames(akari_dir / "slash_attack_1")],
-        "hurt": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in list_frames(akari_dir / "hurt_recovery")],
-        "victory": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in list_frames(akari_dir / "heroic_pose")],
+        "hurt": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in hurt_files],
+        "victory": [crop_and_resize(Image.open(p), max_h=180, pixel_art=True) for p in victory_files],
     }
-    return pack_atlas(groups, OUT / "akari.webp", OUT / "akari.json", max_width=1536, lossless=True)
+    return pack_atlas(
+        groups, OUT / "akari.webp", OUT / "akari.json",
+        max_width=1536, lossless=True, anchor_fn=akari_boot_anchor
+    )
 
 
 def build_companions():

@@ -54,12 +54,12 @@ export function VictoryScreen({ score, alliesCount, isMuted, onToggleAudio, onPl
   const [frame, setFrame] = useState(0);
 
   useEffect(() => {
-    const id = setInterval(() => setFrame((f) => f + 1), 150);
+    const id = setInterval(() => setFrame((f) => f + 1), 260);
     return () => clearInterval(id);
   }, []);
 
-  // Akari's authentic heroic victory pose animated front-and-center!
-  const akariStyle = getAtlasPreviewStyle('akari', 'victory', frame, 134);
+  // Akari's curated heroic victory pose (raised sword skyward, planted stance)
+  const akariStyle = getAtlasPreviewStyle('akari', 'victory', frame, 162);
 
   return (
     <div className="victory-shell">

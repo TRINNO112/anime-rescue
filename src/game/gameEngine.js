@@ -16,6 +16,8 @@ export function createGameEngine({
   initialRescuedIds,
   initialScore,
   startAtCheckpoint = false,
+  startAtBoss = false,
+  bossHpOverride = null,
   keysRef,
   onHudUpdate,
   onStageClear,
@@ -53,8 +55,12 @@ export function createGameEngine({
 
   // Game world state
   const rescuedSet = new Set(initialRescuedIds || []);
-  const spawnX = startAtCheckpoint && stage.checkpoint ? stage.checkpoint.x : 90;
-  const spawnY = 340;
+  const spawnX = startAtBoss && stage.boss
+    ? Math.max(90, stage.boss.triggerX + 120)
+    : startAtCheckpoint && stage.checkpoint
+      ? stage.checkpoint.x
+      : 90;
+  const spawnY = 368;
 
   const player = {
     x: spawnX,
@@ -75,6 +81,7 @@ export function createGameEngine({
     invulnFrames: 0,
     poseMode: null,
     poseTimer: 0,
+    poseStartFrame: 0,
     coyoteFrames: 0,
     history: Array.from({ length: 120 }, () => ({ x: spawnX, y: spawnY })),
   };
@@ -119,9 +126,13 @@ export function createGameEngine({
     };
   });
 
+  const initialBossHp =
+    typeof bossHpOverride === 'number' && bossHpOverride >= 1
+      ? Math.min(stage.boss.hp, Math.round(bossHpOverride))
+      : stage.boss.hp;
   const boss = {
     ...stage.boss,
-    health: stage.boss.hp,
+    health: initialBossHp,
     maxHealth: stage.boss.hp,
     dir: -1,
     active: false,
@@ -189,7 +200,8 @@ export function createGameEngine({
     player.hp = Math.max(0, player.hp - 1);
     player.invulnFrames = 62;
     player.poseMode = 'hurt';
-    player.poseTimer = 32;
+    player.poseTimer = 28;
+    player.poseStartFrame = frames;
     player.vx = knockX || (player.facingLeft ? 4.2 : -4.2);
     player.vy = -4.8;
     combo = 0;
@@ -254,11 +266,15 @@ export function createGameEngine({
         player.vx = 0;
         player.vy = 0;
         player.attackAnimFrames = 0;
+        player.invulnFrames = 0;
+        player.shieldTimer = 0;
         player.poseMode = 'victory';
-        player.poseTimer = 300;
+        player.poseStartFrame = frames;
+        player.poseTimer = 360;
+        projectiles.length = 0;
         setTimeout(() => {
           onVictory({ score, gemsCollected, rescuedIds: [...rescuedSet] });
-        }, 1800);
+        }, 1900);
       }
     }
     pushHud(true);
@@ -354,7 +370,28 @@ export function createGameEngine({
     frames++;
     if (paused) return;
     if (ended) {
-      if (boss.defeated && boss.isFinal) particles.update();
+      if (boss.defeated && boss.isFinal) {
+        if (!player.isGrounded) {
+          player.vy = Math.min(player.vy + 0.56, 12);
+          const prevBottom = player.y + player.height;
+          player.y += player.vy;
+          for (let i = 0; i < stage.platforms.length; i++) {
+            const p = stage.platforms[i];
+            if (
+              player.x + player.width > p.x + 2 &&
+              player.x < p.x + p.w - 2 &&
+              prevBottom <= p.y + 14 &&
+              player.y + player.height >= p.y
+            ) {
+              player.y = p.y - player.height;
+              player.vy = 0;
+              player.isGrounded = true;
+              break;
+            }
+          }
+        }
+        particles.update();
+      }
       return;
     }
 
@@ -811,11 +848,11 @@ export function createGameEngine({
       }
     }
 
-    // 9. Companions trail
+    // 9. Companions trail (grounded strictly on solid stage platforms!)
     const nearEnemy =
       enemies.some((e) => e.hp > 0 && Math.abs(e.x - player.x) < 165) ||
       (boss.active && !boss.defeated && Math.abs(boss.x - player.x) < 250);
-    drawCompanions(ctx, getActiveRescues(), player, cameraX, frames, nearEnemy);
+    drawCompanions(ctx, getActiveRescues(), player, stage.platforms, cameraX, frames, nearEnemy);
 
     // 10. Akari (always drawn in front with unmistakable hero spotlight ring & ▼ pointer!)
     const akariCx = player.x - cameraX + player.width / 2;
@@ -835,52 +872,64 @@ export function createGameEngine({
     ctx.restore();
 
     const isBlink = player.invulnFrames > 0 && player.invulnFrames % 6 < 3;
+    const isFinalVictory = ended && boss.defeated && boss.isFinal;
     {
       let state = 'idle';
-      if (Math.abs(player.vx) > 0.4 || !player.isGrounded || player.attackAnimFrames > 0) {
-        player.poseMode = null;
+      if (isFinalVictory) {
+        state = 'victory';
+      } else {
+        if (Math.abs(player.vx) > 0.4 || !player.isGrounded || player.attackAnimFrames > 0) {
+          player.poseMode = null;
+        }
+        if (player.poseMode && player.poseTimer > 0) {
+          state = player.poseMode;
+          player.poseTimer--;
+          if (player.poseTimer <= 0) player.poseMode = null;
+        } else if (player.attackAnimFrames > 0) {
+          state = 'attack';
+        } else if (!player.isGrounded) {
+          state = 'jump';
+        } else if (Math.abs(player.vx) > 0.4) {
+          state = 'running';
+        }
       }
-      if (player.poseMode && player.poseTimer > 0) {
-        state = player.poseMode;
-        player.poseTimer--;
-        if (player.poseTimer <= 0) player.poseMode = null;
-      } else if (player.attackAnimFrames > 0) {
-        state = 'attack';
-      } else if (!player.isGrounded) {
-        state = 'jump';
-      } else if (Math.abs(player.vx) > 0.4) {
-        state = 'running';
-      }
+      const animIdx =
+        state === 'victory' || state === 'hurt'
+          ? Math.floor((frames - (player.poseStartFrame || 0)) / (state === 'victory' ? 14 : 8))
+          : Math.floor(frames / (state === 'attack' ? 3 : 5));
+      const akariDrawH = state === 'victory' ? 104 : 76;
       drawAtlasFrame(
         ctx,
         'akari',
         state,
-        Math.floor(frames / (state === 'attack' ? 3 : 5)),
+        animIdx,
         akariCx,
         akariGy,
-        76,
+        akariDrawH,
         player.facingLeft,
         { flipDefault: false, smooth: false, alpha: isBlink ? 0.48 : 1 }
       );
     }
 
-    // Crisp floating ▼ hero marker above Akari's head
-    const arrowY = akariGy - 86 + Math.sin(frames / 8) * 3;
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(akariCx - 6, arrowY - 7);
-    ctx.lineTo(akariCx + 6, arrowY - 7);
-    ctx.lineTo(akariCx, arrowY + 2);
-    ctx.closePath();
-    ctx.fillStyle = '#ffd13b';
-    ctx.fill();
-    ctx.lineWidth = 1.8;
-    ctx.strokeStyle = '#ff3b6b';
-    ctx.stroke();
-    ctx.restore();
+    // Crisp floating ▼ hero marker above Akari's head (hidden during Final Victory celebration)
+    if (!isFinalVictory) {
+      const arrowY = akariGy - 86 + Math.sin(frames / 8) * 3;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(akariCx - 6, arrowY - 7);
+      ctx.lineTo(akariCx + 6, arrowY - 7);
+      ctx.lineTo(akariCx, arrowY + 2);
+      ctx.closePath();
+      ctx.fillStyle = '#ffd13b';
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = '#ff3b6b';
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Water Shield aura bubble
-    if (player.shieldTimer > 0) {
+    if (player.shieldTimer > 0 && !isFinalVictory) {
       ctx.save();
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2.5;

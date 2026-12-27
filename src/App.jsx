@@ -30,6 +30,8 @@ function App() {
   const [isPaused, setIsPaused] = useState(false);
   const [runSeed, setRunSeed] = useState(0);
   const [startAtCheckpoint, setStartAtCheckpoint] = useState(false);
+  const [startAtBoss, setStartAtBoss] = useState(false);
+  const [bossHpOverride, setBossHpOverride] = useState(null);
   const [carriedRescued, setCarriedRescued] = useState([]);
   const [carriedScore, setCarriedScore] = useState(0);
   const [lastClear, setLastClear] = useState(null);
@@ -91,15 +93,24 @@ function App() {
     runPreload();
   }, [runPreload]);
 
-  // Developer/QA shortcut: ?stage=1..4 launches that stage immediately after preload
+  // Developer/QA shortcuts: ?stage=1..4, optional &party=all, &boss=1, &bosshp=N
   useEffect(() => {
     if (!isLoaded) return;
     const params = new URLSearchParams(window.location.search);
     const stParam = parseInt(params.get('stage') || '', 10);
     if (stParam >= 1 && stParam <= STAGES.length) {
       const idx = stParam - 1;
+      const partyAll = params.get('party') === 'all';
+      const atBoss = params.get('boss') === '1';
+      const hpParam = parseInt(params.get('bosshp') || '', 10);
       setSelectedStage(idx);
-      setCarriedRescued(['muichiro', 'chuuya', 'yuta', 'giyu'].slice(0, idx));
+      setCarriedRescued(
+        partyAll
+          ? ['muichiro', 'chuuya', 'yuta', 'giyu']
+          : ['muichiro', 'chuuya', 'yuta', 'giyu'].slice(0, idx)
+      );
+      setStartAtBoss(atBoss);
+      setBossHpOverride(hpParam >= 1 ? hpParam : null);
       setGameState('PLAYING');
       window.history.replaceState({}, '', window.location.pathname);
     }
@@ -156,7 +167,7 @@ function App() {
 
   const startStage = useCallback(
     (stageIdx, opts = {}) => {
-      const { atCheckpoint = false, keepScore = 0, keepRescued = null } = opts;
+      const { atCheckpoint = false, atBoss = false, keepScore = 0, keepRescued = null } = opts;
       clearKeys();
       // Unlock previously earned companions when jumping straight to later stages
       const defaultRescued = keepRescued || ['muichiro', 'chuuya', 'yuta', 'giyu'].slice(0, stageIdx);
@@ -164,6 +175,8 @@ function App() {
       setCarriedRescued(defaultRescued);
       setCarriedScore(keepScore);
       setStartAtCheckpoint(atCheckpoint);
+      setStartAtBoss(atBoss);
+      setBossHpOverride(null);
       setIsPaused(false);
       setRunSeed((n) => n + 1);
       setGameState('PLAYING');
@@ -193,6 +206,8 @@ function App() {
       initialRescuedIds: carriedRescued,
       initialScore: carriedScore,
       startAtCheckpoint,
+      startAtBoss,
+      bossHpOverride,
       keysRef,
       onHudUpdate: (snapshot) => setHud(snapshot),
       onStageClear: ({ score, gemsCollected, gemsTotal, rescuedIds }) => {
@@ -223,7 +238,7 @@ function App() {
       engineRef.current = null;
       clearKeys();
     };
-  }, [gameState, selectedStage, runSeed, carriedRescued, carriedScore, startAtCheckpoint, clearKeys]);
+  }, [gameState, selectedStage, runSeed, carriedRescued, carriedScore, startAtCheckpoint, startAtBoss, bossHpOverride, clearKeys]);
 
   // Propagate pause flag to running engine
   useEffect(() => {
