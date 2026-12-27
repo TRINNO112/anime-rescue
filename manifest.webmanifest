@@ -1,0 +1,19 @@
+{
+  "name": "Akari's Birthday Rescue RPG",
+  "short_name": "Akari RPG",
+  "description": "4-stage anime action platformer rescuing Muichiro, Chuuya, Yuta & Giyu.",
+  "start_url": "/anime-rescue/",
+  "scope": "/anime-rescue/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#05030d",
+  "theme_color": "#05030d",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
