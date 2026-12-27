@@ -1,146 +1,132 @@
-import { companionSprites, drawCroppedSprite } from './spriteLoader';
+import { atlases, drawAtlasFrame } from './atlasLoader';
 
 const RESCUE_DIALOGUES = {
   muichiro: {
-    avatar: "🗡️",
-    title: "MIST HASHIRA • MUICHIRO TOKITO",
-    speech: "Happy Birthday, Akari-san! What shape was that cloud again...? Oh right, protecting you! Mist Breathing 7th Form — Obscuring Clouds! I will clear a path through the mist for you!"
+    avatar: '🗡️',
+    title: 'MIST HASHIRA • MUICHIRO TOKITO',
+    speech: 'Happy Birthday, Akari-san! Mist Breathing 7th Form — Obscuring Clouds! You unlocked Air Double Jump + Mist Cyclone!',
   },
   chuuya: {
-    avatar: "🍷",
-    title: "GRAVITY USER • CHUUYA NAKAHARA",
-    speech: "Happy Birthday, Akari! Nobody locks my allies in a void cage and gets away with it! Upon the Tainted Sorrow — Gravity Control ready! Stand behind me, I'll crush these void demons into dust!"
+    avatar: '🍷',
+    title: 'GRAVITY USER • CHUUYA NAKAHARA',
+    speech: 'Happy Birthday, Akari! Upon the Tainted Sorrow — nobody locks us in cages! You unlocked Gravity Float + Gravity Crush!',
   },
   yuta: {
-    avatar: "💍",
-    title: "SPECIAL GRADE • YUTA OKKOTSU",
-    speech: "Akari-san! Happy Birthday! I won't let anyone hurt you today. Pure Cursed Energy and Rika are with us — I'll shield you with everything I've got!"
+    avatar: '💍',
+    title: 'SPECIAL GRADE • YUTA OKKOTSU',
+    speech: 'Akari-san, Happy Birthday! Rika and I are right behind you. You unlocked Cursed Wave Slash on your Special button!',
   },
   giyu: {
-    avatar: "🌊",
-    title: "WATER HASHIRA • GIYU TOMIOKA",
-    speech: "Happy Birthday, Akari. Water Breathing 11th Form — Dead Calm. Stand behind my Water Shield, no shadow beast will touch you while I'm breathing."
-  }
+    avatar: '🌊',
+    title: 'WATER HASHIRA • GIYU TOMIOKA',
+    speech: 'Happy Birthday, Akari. Water Breathing 11th Form — Dead Calm. My Water Shield protects you from shadow strikes.',
+  },
 };
+
+export const lastOkBtnBounds = { x: 0, y: 0, w: 0, h: 0, viewW: 1000, viewH: 500 };
 
 export function drawRescueCutscene(ctx, cutsceneData, viewW, viewH, frames) {
   if (!cutsceneData || !cutsceneData.active || !cutsceneData.char) return;
 
   const char = cutsceneData.char;
-  const dialogData = RESCUE_DIALOGUES[char.id] || {
-    avatar: "👑",
+  const dialog = RESCUE_DIALOGUES[char.id] || {
+    avatar: '👑',
     title: `${char.name.toUpperCase()} RESCUED!`,
-    speech: `Happy Birthday, Akari! We will stand by your side and defeat the Shadow Overlord!`
+    speech: `Happy Birthday, Akari! Let's defeat the Shadow Overlord together!`,
   };
 
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, viewW, viewH);
-  ctx.clip();
-
-  // 1. Cinematic Dim Backdrop
-  ctx.fillStyle = 'rgba(7, 10, 20, 0.72)';
+  ctx.fillStyle = 'rgba(5, 3, 14, 0.72)';
   ctx.fillRect(0, 0, viewW, viewH);
 
-  const isSmallScreen = viewW < 600 || viewH < 400;
+  const compact = viewH < 430 || viewW < 680;
+  const cardW = Math.min(720, viewW - 44);
+  const fontSize = compact ? 12 : 14;
+  const lineH = compact ? 18 : 21;
+  const cardH = compact ? 116 : 132;
+  const cardX = (viewW - cardW) / 2;
+  const cardY = viewH - cardH - 38;
 
-  const cardW = Math.min(840, viewW - 24);
-  const fontSize = isSmallScreen ? 11 : 13;
-  const lineSpacing = isSmallScreen ? 15 : 18;
-  const avatarSize = isSmallScreen ? 24 : 30;
-  const portRadius = isSmallScreen ? 22 : 30;
-  const portPadding = isSmallScreen ? 10 : 16;
-  const textTopOffset = isSmallScreen ? 34 : 48;
-  const cardH = Math.max(isSmallScreen ? 85 : 110, textTopOffset + 3 * lineSpacing + (isSmallScreen ? 18 : 22));
-  const cardX = viewW / 2 - cardW / 2;
-  const cardY = (viewH / 2) - (cardH / 2);
+  // Showcase animated attack sprite above the dialogue box
+  const flipMap = (atlases.companions && atlases.companions.flipDefault) || {};
+  const atkGroup = `${char.id}_attack`;
+  const spriteY = Math.max(150, cardY - 14);
+  const auraR = compact ? 52 : 66;
+  const grad = ctx.createRadialGradient(viewW / 2, spriteY - 52, 8, viewW / 2, spriteY - 52, auraR);
+  grad.addColorStop(0, `${char.color}66`);
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(viewW / 2, spriteY - 52, auraR, 0, Math.PI * 2);
+  ctx.fill();
 
-  // 2. Companion Special Attack Rescue Showcase Animation (Positioned right above the dialogue box!)
-  const compObj = companionSprites[char.id];
-  const attackList = (compObj && compObj.attack) ? compObj.attack : (compObj ? compObj.walking : null);
+  drawAtlasFrame(
+    ctx,
+    'companions',
+    atkGroup,
+    Math.floor(frames / 6),
+    viewW / 2,
+    spriteY,
+    compact ? 98 : 118,
+    false,
+    { flipDefault: Boolean(flipMap[char.id]), smooth: char.id !== 'giyu' }
+  );
 
-  if (attackList && attackList.length > 0) {
-    const animFrame = Math.floor(frames / 9) % attackList.length;
-    const attackImg = attackList[animFrame];
-    if (attackImg) {
-      const showcaseY = cardY - (isSmallScreen ? 44 : 58);
-      drawCroppedSprite(ctx, attackImg, viewW / 2, showcaseY, isSmallScreen ? 88 : 118, false, compObj ? compObj.flipDefault : false);
-    }
-  }
-
-  // 3. Dynamic RPG Dialogue Box
-  ctx.save();
-  ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
-  
-  const maxWidth = cardW - (isSmallScreen ? 90 : 120);
-  const words = dialogData.speech.split(' ');
-  const lines = [];
-  let currentLine = '';
-  
-  for (let i = 0; i < words.length; i++) {
-    const testLine = currentLine + words[i] + ' ';
-    const metrics = ctx.measureText(testLine);
-    if (metrics.width > maxWidth && i > 0) {
-      lines.push(currentLine);
-      currentLine = words[i] + ' ';
-    } else {
-      currentLine = testLine;
-    }
-  }
-  lines.push(currentLine);
-  
-  // Glass Box Container
-  ctx.fillStyle = 'rgba(10, 15, 30, 0.96)';
+  // Dialogue card
+  ctx.fillStyle = 'rgba(10, 8, 24, 0.96)';
   ctx.strokeStyle = char.color || '#a855f7';
-  ctx.lineWidth = isSmallScreen ? 2 : 3;
-
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.roundRect(cardX, cardY, cardW, cardH, 12);
+  ctx.roundRect(cardX, cardY, cardW, cardH, 16);
   ctx.fill();
   ctx.stroke();
 
-  // Character Face Portrait Avatar Box
-  const portX = cardX + portPadding;
-  const portY = cardY + portPadding;
-  ctx.fillStyle = char.color ? `${char.color}33` : 'rgba(168, 85, 247, 0.2)';
-  ctx.strokeStyle = char.color || '#c084fc';
-  ctx.lineWidth = 1.5;
+  // Portrait badge
+  const portR = compact ? 24 : 28;
+  const portCx = cardX + 16 + portR;
+  const portCy = cardY + cardH / 2 - 4;
+  ctx.fillStyle = `${char.color}30`;
   ctx.beginPath();
-  ctx.arc(portX + portRadius, portY + portRadius, portRadius, 0, Math.PI * 2);
+  ctx.arc(portCx, portCy, portR, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-
-  ctx.font = `${isSmallScreen ? 20 : 30}px system-ui, sans-serif`;
+  ctx.font = `${compact ? 22 : 28}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
-  ctx.fillText(dialogData.avatar, portX + portRadius, portY + portRadius + (isSmallScreen ? 7 : 10));
+  ctx.textBaseline = 'middle';
+  ctx.fillText(dialog.avatar, portCx, portCy + 1);
 
-  // Dialogue Title & Speech Text
-  const textX = cardX + (isSmallScreen ? 72 : 96);
+  // Wrapped speech text
+  const textX = portCx + portR + 16;
+  const maxTextW = cardW - (textX - cardX) - 22;
   ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = char.color || '#ffd13b';
+  ctx.font = `800 ${compact ? 11 : 12}px Outfit, system-ui, sans-serif`;
+  ctx.fillText(dialog.title, textX, cardY + 28);
 
-  // Title / Power Nameplate
-  ctx.fillStyle = char.color || '#c084fc';
-  ctx.font = `800 ${isSmallScreen ? 10 : 12}px system-ui, sans-serif`;
-  ctx.fillText(dialogData.title, textX, cardY + (isSmallScreen ? 20 : 26));
-
-  // Dialogue Speech Text
   ctx.fillStyle = '#f8fafc';
-  ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
-  
-  let lineY = cardY + textTopOffset;
-  for (let j = 0; j < lines.length; j++) {
-    ctx.fillText(lines[j], textX, lineY);
-    lineY += lineSpacing;
+  ctx.font = `600 ${fontSize}px Outfit, system-ui, sans-serif`;
+  const words = dialog.speech.split(' ');
+  let line = '';
+  let ly = cardY + 52;
+  for (let i = 0; i < words.length; i++) {
+    const test = line + words[i] + ' ';
+    if (ctx.measureText(test).width > maxTextW && i > 0) {
+      ctx.fillText(line.trim(), textX, ly);
+      line = words[i] + ' ';
+      ly += lineH;
+    } else {
+      line = test;
+    }
   }
+  if (line.trim()) ctx.fillText(line.trim(), textX, ly);
 
-  // OK Button (Bottom Right of dialogue box)
-  const btnW = isSmallScreen ? 130 : 150;
-  const btnH = isSmallScreen ? 28 : 32;
-  const btnX = cardX + cardW - btnW - 12;
-  const btnY = cardY + cardH - btnH - 8;
-  const btnColor = char.color || '#ffd13b';
+  // OK button
+  const btnW = 148;
+  const btnH = 34;
+  const btnX = cardX + cardW - btnW - 14;
+  const btnY = cardY + cardH - btnH - 10;
 
-  // Store bounds for hit-testing
   lastOkBtnBounds.x = btnX;
   lastOkBtnBounds.y = btnY;
   lastOkBtnBounds.w = btnW;
@@ -148,31 +134,25 @@ export function drawRescueCutscene(ctx, cutsceneData, viewW, viewH, frames) {
   lastOkBtnBounds.viewW = viewW;
   lastOkBtnBounds.viewH = viewH;
 
-  // Draw button
-  ctx.fillStyle = btnColor;
+  ctx.fillStyle = char.color || '#ffd13b';
   ctx.beginPath();
-  ctx.roundRect(btnX, btnY, btnW, btnH, 8);
+  ctx.roundRect(btnX, btnY, btnW, btnH, 999);
   ctx.fill();
 
-  ctx.fillStyle = '#0b0510';
-  ctx.font = `800 ${isSmallScreen ? 11 : 13}px system-ui, sans-serif`;
+  ctx.fillStyle = '#07040f';
+  ctx.font = `800 12px Outfit, system-ui, sans-serif`;
   ctx.textAlign = 'center';
-  ctx.fillText('OK ▶ TAP TO CLOSE', btnX + btnW / 2, btnY + btnH / 2 + (isSmallScreen ? 4 : 5));
+  ctx.textBaseline = 'middle';
+  ctx.fillText('CONTINUE ▶', btnX + btnW / 2, btnY + btnH / 2 + 1);
 
   ctx.restore();
 }
 
-// Exported hit-test bounds for the OK button
-export const lastOkBtnBounds = { x: 0, y: 0, w: 0, h: 0, viewW: 1000, viewH: 500 };
-
-export function isInsideOkBtn(clickX, clickY, canvasEl) {
-  if (!canvasEl) return false;
+export function isInsideCutsceneDismiss(clickX, clickY, canvasEl) {
+  if (!canvasEl) return true;
   const rect = canvasEl.getBoundingClientRect();
-  const scaleX = lastOkBtnBounds.viewW / rect.width;
-  const scaleY = lastOkBtnBounds.viewH / rect.height;
-  const cx = (clickX - rect.left) * scaleX;
-  const cy = (clickY - rect.top) * scaleY;
-  const b = lastOkBtnBounds;
-  const pad = 24; // Generous 24px touch buffer around OK button
-  return cx >= (b.x - pad) && cx <= (b.x + b.w + pad) && cy >= (b.y - pad) && cy <= (b.y + b.h + pad);
+  const cx = ((clickX - rect.left) / rect.width) * lastOkBtnBounds.viewW;
+  const cy = ((clickY - rect.top) / rect.height) * lastOkBtnBounds.viewH;
+  // Allow tapping anywhere on the dialogue card / OK button to dismiss comfortably on phones
+  return cx >= 0 && cy >= 0 && cx <= lastOkBtnBounds.viewW && cy <= lastOkBtnBounds.viewH;
 }
