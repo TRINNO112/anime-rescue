@@ -93,10 +93,16 @@ function App() {
     runPreload();
   }, [runPreload]);
 
-  // Developer/QA shortcuts: ?stage=1..4, optional &party=all, &boss=1, &bosshp=N
+  // Developer/QA shortcuts: ?victory=1 or ?stage=1..4 (optional &party=all, &boss=1, &bosshp=N)
   useEffect(() => {
     if (!isLoaded) return;
     const params = new URLSearchParams(window.location.search);
+    if (params.get('victory') === '1') {
+      setCarriedRescued(['muichiro', 'chuuya', 'yuta', 'giyu']);
+      setGameState('VICTORY');
+      window.history.replaceState({}, '', window.location.pathname);
+      return;
+    }
     const stParam = parseInt(params.get('stage') || '', 10);
     if (stParam >= 1 && stParam <= STAGES.length) {
       const idx = stParam - 1;
@@ -370,6 +376,10 @@ function App() {
           onToggleAudio={toggleAudio}
           onToggleFullscreen={toggleFullscreen}
           onPlay={(idx) => startStage(idx, { atCheckpoint: false, keepScore: 0 })}
+          onOpenVictory={() => {
+            setCarriedRescued(['muichiro', 'chuuya', 'yuta', 'giyu']);
+            setGameState('VICTORY');
+          }}
         />
       )}
 

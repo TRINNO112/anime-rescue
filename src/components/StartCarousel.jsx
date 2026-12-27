@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CHARACTERS, STAGES } from '../game/levelsConfig';
 import { getAtlasPreviewStyle } from '../game/atlasLoader';
 
@@ -11,10 +11,12 @@ export function StartCarousel({
   onToggleAudio,
   onToggleFullscreen,
   onPlay,
+  onOpenVictory,
 }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [animFrame, setAnimFrame] = useState(0);
   const [showAttack, setShowAttack] = useState(false);
+  const brandTapRef = useRef({ count: 0, lastAt: 0 });
 
   // Subtle sprite idle/attack animation tick for the featured carousel character
   useEffect(() => {
@@ -31,6 +33,18 @@ export function StartCarousel({
     setActiveIdx((i) => (i + delta + CHARACTERS.length) % CHARACTERS.length);
   };
 
+  const handleBrandTap = () => {
+    if (!onOpenVictory) return;
+    const now = Date.now();
+    const ref = brandTapRef.current;
+    ref.count = now - ref.lastAt < 900 ? ref.count + 1 : 1;
+    ref.lastAt = now;
+    if (ref.count >= 3) {
+      ref.count = 0;
+      onOpenVictory();
+    }
+  };
+
   return (
     <div className="start-shell">
       <div className="start-aura" aria-hidden="true" />
@@ -44,7 +58,7 @@ export function StartCarousel({
 
       {/* Top Bar inside safe area */}
       <header className="start-topbar">
-        <div className="start-brand">
+        <div className="start-brand" onClick={handleBrandTap} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && handleBrandTap()}>
           <span className="ts-title-main">AKARI&rsquo;S</span>
           <span className="ts-title-sub">BIRTHDAY RESCUE MISSION</span>
         </div>
