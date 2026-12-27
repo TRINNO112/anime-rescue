@@ -161,6 +161,22 @@ export class SoundSynth {
     }
   }
 
+  playGiyuSlash() {
+    if (this.muted) return;
+    try {
+      const baseUrl = import.meta.env.BASE_URL || './';
+      const src = (baseUrl.endsWith('/') ? baseUrl : baseUrl + '/') + 'game/giyu_slash.mp3';
+      if (!this.giyuSlashAudio) {
+        this.giyuSlashAudio = new Audio(src);
+        this.giyuSlashAudio.volume = 0.7;
+      }
+      this.giyuSlashAudio.currentTime = 0;
+      this.giyuSlashAudio.play().catch(() => this.playSfx('special'));
+    } catch {
+      this.playSfx('special');
+    }
+  }
+
   playRescueFanfare() {
     if (this.muted) return;
     try {

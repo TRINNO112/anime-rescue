@@ -320,6 +320,7 @@ export function createGameEngine({
 
     if (hasGiyu) {
       player.shieldTimer = 240; // 4s water shield
+      synth.playGiyuSlash();
       particles.addFxAnim('energy_field', cx, cy, 88, 26);
       particles.addFloatingText(cx, cy - 76, 'DEAD CALM!', '#38bdf8', 14);
     }
