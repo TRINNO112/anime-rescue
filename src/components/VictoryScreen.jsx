@@ -14,16 +14,13 @@ const EMBERS = Array.from({ length: 18 }, (_, i) => {
   };
 });
 
-// Steady inward-facing standing poses (zero walking loops, zero layout jitter!)
+// Steady front-facing standing portraits (faces visible, zero walking loops, zero jitter!)
 const ALLY_WISHES = [
   {
     id: 'muichiro',
     name: 'Muichiro',
     kanji: '霞',
     color: '#8ecae6',
-    group: 'muichiro_walk',
-    frameIdx: 9,
-    faceRight: true,
     wish: '“The mist cleared just for today. Happy birthday, Akari.”',
   },
   {
@@ -31,9 +28,6 @@ const ALLY_WISHES = [
     name: 'Chuuya',
     kanji: '重',
     color: '#fb8500',
-    group: 'chuuya_walk',
-    frameIdx: 10,
-    faceRight: true,
     wish: '“Gravity bends for you tonight. Cheers, birthday girl.”',
   },
   {
@@ -41,9 +35,6 @@ const ALLY_WISHES = [
     name: 'Yuta',
     kanji: '呪',
     color: '#e0b1cb',
-    group: 'yuta_walk',
-    frameIdx: 8,
-    faceRight: false,
     wish: '“Rika and I will keep you safe. Always.”',
   },
   {
@@ -51,44 +42,30 @@ const ALLY_WISHES = [
     name: 'Giyu',
     kanji: '水',
     color: '#38bdf8',
-    group: 'giyu_idle',
-    frameIdx: 0,
-    faceRight: false,
     wish: '“Still water, clear sky. You earned this day.”',
   },
 ];
 
-function getFacingTransform(style, wantFaceRight, defaultFacesRight) {
-  if (!style) return undefined;
-  const shouldMirror = defaultFacesRight ? !wantFaceRight : wantFaceRight;
-  return {
-    ...style,
-    transform: shouldMirror ? 'scaleX(-1)' : 'none',
-  };
-}
-
 export function VictoryScreen({ score, alliesCount, isMuted, onToggleAudio, onPlayAgain, onTitle }) {
-  // Single rock-steady heroic victory frame anchored cleanly at Akari's boots (ax = 0.591)
-  const akariRaw = getAtlasPreviewStyle('akari', 'victory', 0, 146);
+  // Akari's face-visible standing heroic victory pose (234.png), anchored cleanly at her boots (ax = 0.289)
+  const akariRaw = getAtlasPreviewStyle('akari', 'victory', 0, 114);
   const akariStyle = akariRaw
-    ? { ...akariRaw, position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-59%)' }
+    ? { ...akariRaw, position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-29%)' }
     : null;
 
-  // Determine which allies naturally face right after atlasLoader's flipDefault is applied
   const renderAlly = (ally, heightPx) => {
-    const raw = getAtlasPreviewStyle('companions', ally.group, ally.frameIdx, heightPx);
+    const raw = getAtlasPreviewStyle('victory_cast', ally.id, 0, heightPx);
     if (!raw) return <span className="vc-ally-fallback">{ally.kanji}</span>;
-    // atlasLoader already flipped muichiro/chuuya to face right; yuta/giyu already face right natively.
-    const oriented = getFacingTransform(raw, ally.faceRight, true);
     return (
       <div
         className="vc-ally-sprite"
         style={{
-          ...oriented,
+          ...raw,
+          imageRendering: 'auto',
           position: 'absolute',
           bottom: 0,
           left: '50%',
-          transform: `translateX(-50%)${oriented.transform === 'scaleX(-1)' ? ' scaleX(-1)' : ''}`,
+          transform: 'translateX(-50%)',
         }}
       />
     );
@@ -149,7 +126,7 @@ export function VictoryScreen({ score, alliesCount, isMuted, onToggleAudio, onPl
             <div className="vc-lineup">
               {ALLY_WISHES.slice(0, 2).map((ally) => (
                 <div key={ally.id} className="vc-ally-slot" style={{ '--ally': ally.color }}>
-                  {renderAlly(ally, 62)}
+                  {renderAlly(ally, 76)}
                 </div>
               ))}
 
@@ -164,7 +141,7 @@ export function VictoryScreen({ score, alliesCount, isMuted, onToggleAudio, onPl
 
               {ALLY_WISHES.slice(2, 4).map((ally) => (
                 <div key={ally.id} className="vc-ally-slot" style={{ '--ally': ally.color }}>
-                  {renderAlly(ally, 62)}
+                  {renderAlly(ally, 76)}
                 </div>
               ))}
             </div>

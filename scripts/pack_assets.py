@@ -271,17 +271,17 @@ def build_akari():
     # Curate cohesive frame sets so no pose flickers into unrelated stances:
     # - idle: 000..008 (consistent standing silhouette; drops abrupt A-stance shift in 009..012)
     # - hurt: 139..140 (clean hit recoil stagger; drops midair flip/backwards-sword recovery frames)
-    # - victory: 240..241 (planted wide stance with crimson sword raised skyward; drops crouch/sprint/floating frames)
+    # - victory: 234.png (standing tall facing forward with face clearly visible and both boots planted; drops face-hidden 240/241 and crouch/sprint/floating frames)
     idle_files = list_frames(akari_dir / "idle")[:9]
     hurt_files = list_frames(akari_dir / "hurt_recovery")[:2]
-    victory_files = [p for p in list_frames(akari_dir / "heroic_pose") if p.stem in {"240", "241"}]
+    victory_files = [p for p in list_frames(akari_dir / "heroic_pose") if p.stem == "234"]
     groups = {
         "idle": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in idle_files],
         "running": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in list_frames(akari_dir / "running")],
         "jump": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in list_frames(akari_dir / "jump")],
         "attack": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in list_frames(akari_dir / "slash_attack_1")],
         "hurt": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in hurt_files],
-        "victory": [crop_and_resize(Image.open(p), max_h=180, pixel_art=True) for p in victory_files],
+        "victory": [crop_and_resize(Image.open(p), max_h=140, pixel_art=True) for p in victory_files],
     }
     return pack_atlas(
         groups, OUT / "akari.webp", OUT / "akari.json",

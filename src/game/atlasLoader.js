@@ -58,6 +58,7 @@ export const atlases = {
   companions: null,
   enemies: null,
   fx: null,
+  victory_cast: null,
 };
 
 export const envImages = {};
@@ -174,7 +175,7 @@ export function getAtlasPreviewStyle(atlasKey, groupName, frameIdx = 0, heightPx
  */
 export async function preloadAllAssets(onProgress) {
   loadErrors.length = 0;
-  const atlasNames = ['akari', 'companions', 'enemies', 'fx'];
+  const atlasNames = ['akari', 'companions', 'enemies', 'fx', 'victory_cast'];
 
   // Fetch env.json first so we know exact environment file count
   let envManifest = {};

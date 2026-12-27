@@ -897,7 +897,7 @@ export function createGameEngine({
         state === 'victory' || state === 'hurt'
           ? Math.floor((frames - (player.poseStartFrame || 0)) / (state === 'victory' ? 14 : 8))
           : Math.floor(frames / (state === 'attack' ? 3 : 5));
-      const akariDrawH = state === 'victory' ? 104 : 76;
+      const akariDrawH = 76;
       drawAtlasFrame(
         ctx,
         'akari',

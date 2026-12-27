@@ -1206,27 +1206,29 @@
 .vc-lineup {
   position: relative;
   z-index: 1;
-  width: 308px;
-  height: 152px;
+  width: 316px;
+  height: 128px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 0;
+  gap: 2px;
 }
 
 .vc-ally-slot {
   position: relative;
-  flex: 0 0 46px;
-  width: 46px;
-  height: 68px;
+  flex: 0 0 50px;
+  width: 50px;
+  height: 82px;
+  z-index: 3;
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.72));
 }
 
 .vc-hero-slot {
   position: relative;
-  flex: 0 0 124px;
-  width: 124px;
-  height: 150px;
+  flex: 0 0 100px;
+  width: 100px;
+  height: 122px;
+  margin: 0 6px 0 4px;
   z-index: 2;
 }
 
@@ -1456,11 +1458,11 @@
   .vc-portrait-col { gap: 5px; }
   .vc-portrait-stage { padding: 0; }
   .vc-lineup {
-    width: 280px;
-    height: 120px;
-    transform: scale(0.82);
+    width: 316px;
+    height: 128px;
+    transform: scale(0.84);
     transform-origin: center bottom;
-    margin-top: -18px;
+    margin-top: -14px;
   }
   .vc-summary { font-size: 11px; letter-spacing: 0.14em; }
   .vc-btn-primary { padding: 6px 16px; font-size: 10px; }
