@@ -1038,42 +1038,26 @@
 .ld-retry { margin-top: 14px; }
 
 /* ==========================================================================
-   VICTORY BIRTHDAY SCREEN (Scrollable cleanly inside viewport)
+   REDESIGNED VICTORY ENDING PAGE (Matches Start Screen Glass Aesthetic!)
    ========================================================================== */
-.victory-scroll {
+.victory-shell {
   position: fixed;
   inset: 0;
+  width: 100dvw;
+  height: 100dvh;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: calc(18px + var(--sat)) calc(14px + var(--sar)) calc(28px + var(--sab)) calc(14px + var(--sal));
-  background: #06040f;
-}
-
-.victory-screen {
-  position: relative;
-  max-width: 820px;
-  margin: 0 auto;
-  padding: 34px 28px;
-  border-radius: 26px;
-  overflow: hidden;
-  background: linear-gradient(180deg, rgba(48, 22, 40, 0.72), rgba(8, 5, 16, 0.97) 55%), #07040f;
-  border: 1px solid rgba(255, 214, 107, 0.25);
+  padding: calc(10px + var(--sat)) calc(14px + var(--sar)) calc(16px + var(--sab)) calc(14px + var(--sal));
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  text-align: center;
+  gap: 10px;
+  background:
+    radial-gradient(ellipse at 50% -18%, rgba(255, 209, 59, 0.24), transparent 55%),
+    radial-gradient(ellipse at 85% 110%, rgba(255, 59, 107, 0.25), transparent 55%),
+    #06040f;
 }
 
-.vc-glow {
-  position: absolute;
-  inset: -40% -20% auto -20%;
-  height: 85%;
-  background: radial-gradient(ellipse at 50% 100%, rgba(255, 214, 107, 0.22), transparent 62%);
-  pointer-events: none;
-}
-
-.vc-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.vc-confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
 .vc-confetti-piece {
   position: absolute;
   top: -10%;
@@ -1081,106 +1065,253 @@
   height: var(--ch);
   background: var(--cc);
   border-radius: 2px;
+  opacity: 0.75;
   animation: cfFall var(--cf) linear var(--cd) infinite, cfSpin var(--cs) linear infinite;
 }
 @keyframes cfFall {
   0% { transform: translateY(0) translateX(0); opacity: 0; }
-  8% { opacity: 0.9; }
-  90% { opacity: 0.6; }
+  8% { opacity: 0.85; }
+  90% { opacity: 0.55; }
   100% { transform: translateY(110dvh) translateX(var(--cx)); opacity: 0; }
 }
 @keyframes cfSpin {
   to { transform: rotateZ(360deg) rotateX(360deg); }
 }
 
-.vc-eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.34em; color: #ffd66b; }
-.vc-title { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; line-height: 1; }
-.vc-title-line:first-child { font-family: 'Press Start 2P', monospace; font-size: 12px; color: #ffd13b; letter-spacing: 0.25em; }
-.vc-title-big {
-  font-family: 'Cinzel Decorative', serif;
-  font-weight: 900;
-  font-size: clamp(36px, 8vw, 76px);
-  background: linear-gradient(180deg, #fff, #ffd66b, #ff9f5b);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-.vc-title-name {
-  font-family: 'Cinzel Decorative', serif;
-  font-weight: 900;
-  font-size: clamp(22px, 4.5vw, 38px);
-  color: #ff3b6b;
-  letter-spacing: 0.2em;
-}
+.vc-topbar { position: relative; z-index: 2; }
+.vc-vert { z-index: 1; }
 
-.vc-note {
-  max-width: 52ch;
-  margin: 0;
-  padding: 12px 18px;
-  border-radius: 14px;
-  background: rgba(255, 209, 59, 0.08);
-  border: 1px solid rgba(255, 209, 59, 0.35);
-  font-family: 'Caveat', cursive;
-  font-size: clamp(18px, 3vw, 23px);
-  color: #fff4d0;
-}
-.vc-note strong { color: #ff3b6b; font-family: 'Cinzel Decorative', serif; font-size: 0.85em; }
-
-.vc-personal-msg {
+.vc-layout {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  max-width: 1060px;
   width: 100%;
-  max-width: 580px;
-  padding: 18px 22px;
-  border-radius: 18px;
-  background: rgba(18, 12, 34, 0.9);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(290px, 1.05fr) minmax(300px, 1.25fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.vc-hero-card {
+  padding: 18px 16px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(255, 59, 107, 0.14), rgba(10, 7, 24, 0.94) 55%);
   border: 1.5px solid rgba(255, 209, 59, 0.42);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72), inset 0 0 26px rgba(255, 209, 59, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.vc-stage-cast {
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 4px 4px;
+}
+
+.vc-cast-ally {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  opacity: 0.92;
+  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--ally) 48%, rgba(0, 0, 0, 0.85)));
+}
+
+.vc-cast-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 6px;
+}
+
+.vc-hero-pedestal {
+  position: absolute;
+  bottom: 12px;
+  width: 104px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 209, 59, 0.8), rgba(255, 59, 107, 0.4), transparent 72%);
+  filter: blur(4px);
+}
+
+.vc-hero-sprite {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 6px 18px rgba(255, 59, 107, 0.65));
+}
+
+.vc-hero-badge {
+  position: relative;
+  z-index: 2;
+  margin-top: 2px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff3b6b, #ffd13b);
+  color: #090511;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+
+.vc-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.vc-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: #e2e8f0;
+}
+
+.vc-chip.gold {
+  border-color: rgba(255, 209, 59, 0.55);
+  background: rgba(255, 209, 59, 0.14);
+  color: #ffd13b;
+}
+
+.vc-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vc-story-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vc-letter-card {
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: rgba(12, 8, 28, 0.92);
+  border: 1.5px solid rgba(255, 209, 59, 0.34);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
   text-align: left;
 }
-.vc-msg-from { font-family: 'Cinzel Decorative', serif; font-weight: 900; color: #ffd13b; font-size: 13px; letter-spacing: 0.14em; }
-.vc-msg-text { font-family: 'Caveat', cursive; font-size: clamp(18px, 3vw, 22px); line-height: 1.45; color: #fff6de; margin: 8px 0; }
-.vc-msg-text strong { color: #ff3b6b; font-family: 'Cinzel Decorative', serif; font-size: 0.8em; }
-.vc-msg-sign { display: block; text-align: right; font-family: 'Cinzel Decorative', serif; font-weight: 900; color: #ff3b6b; }
 
-.vc-wishes {
+.vc-letter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.vc-msg-from {
+  font-family: 'Cinzel Decorative', serif;
+  font-weight: 900;
+  color: #ffd13b;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+.vc-letter-seal { font-size: 18px; }
+
+.vc-msg-text {
+  font-family: 'Caveat', cursive;
+  font-size: clamp(16px, 2.3vw, 20px);
+  line-height: 1.38;
+  color: #fff6de;
+  margin: 5px 0;
+}
+.vc-msg-text strong {
+  color: #ff3b6b;
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 0.78em;
+}
+.vc-msg-sign {
+  display: block;
+  text-align: right;
+  font-family: 'Cinzel Decorative', serif;
+  font-weight: 900;
+  font-size: 13px;
+  color: #ff3b6b;
+  margin-top: 4px;
+}
+
+.vc-wishes-grid {
   list-style: none;
   margin: 0;
   padding: 0;
-  width: 100%;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
-.vc-wish {
+
+.vc-wish-card {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: 8px;
+  padding: 9px 11px;
   border-radius: 12px;
-  text-align: left;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid color-mix(in srgb, var(--ally) 38%, rgba(255, 255, 255, 0.08));
   border-left: 3px solid var(--ally);
-  background: rgba(255, 255, 255, 0.03);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--ally) 14%, rgba(10, 7, 24, 0.9)), rgba(10, 7, 24, 0.9));
+  text-align: left;
 }
-.vc-wish-face { font-size: 20px; }
-.vc-wish-name { font-family: 'Bebas Neue', sans-serif; color: var(--ally); font-size: 15px; letter-spacing: 0.12em; }
-.vc-wish-text { font-family: 'Caveat', cursive; color: #fff3d6; font-size: 17px; }
 
-.vc-stats { display: flex; gap: 18px; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; }
-.vc-stats b { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: #ffd66b; margin-right: 4px; }
+.vc-wish-kanji {
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-family: 'Yuji Syuku', serif;
+  font-size: 16px;
+  color: var(--ally);
+  background: color-mix(in srgb, var(--ally) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ally) 40%, transparent);
+}
 
-.vc-again {
-  padding: 12px 32px;
-  border: 0;
-  border-radius: 999px;
-  background: linear-gradient(100deg, #ffd66b, #ffb347, #ff6f9c);
-  color: #180a06;
+.vc-wish-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.vc-wish-name {
   font-family: 'Bebas Neue', sans-serif;
-  font-size: 18px;
-  letter-spacing: 0.2em;
-  cursor: pointer;
+  color: var(--ally);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+}
+
+.vc-wish-text {
+  font-family: 'Caveat', cursive;
+  color: #fff3d6;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+@media (max-width: 820px) {
+  .vc-layout { grid-template-columns: 1fr; }
+  .vc-hero-card { padding: 12px; gap: 10px; }
+  .vc-wishes-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .vc-wishes-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 680px) {
-  .vc-wishes { grid-template-columns: 1fr; }
   .stage-pills { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -1193,4 +1324,21 @@
   .car-chip { padding: 3px 8px; font-size: 10px; }
   .stage-pill { padding: 4px 7px; }
   .hud-overlay { top: calc(4px + var(--sat)); }
+  .victory-shell { padding: calc(6px + var(--sat)) calc(12px + var(--sar)) calc(8px + var(--sab)) calc(12px + var(--sal)); gap: 6px; }
+  .vc-layout { grid-template-columns: minmax(260px, 0.95fr) minmax(300px, 1.35fr); gap: 8px; align-items: stretch; }
+  .vc-hero-card { padding: 8px 10px; gap: 6px; justify-content: center; }
+  .vc-stage-cast { transform: scale(0.84); transform-origin: center bottom; padding: 0; margin-top: -12px; }
+  .vc-chip { padding: 2px 8px; font-size: 11px; }
+  .vc-cta-row .ts-play { padding: 8px 18px; font-size: 12px; }
+  .vc-cta-row .btn-ghost { padding: 7px 14px; font-size: 10px; }
+  .vc-story-col { gap: 6px; justify-content: center; }
+  .vc-letter-card { padding: 8px 12px; }
+  .vc-letter-head { margin-bottom: 3px; }
+  .vc-msg-text { font-size: 13.5px; line-height: 1.2; margin: 2px 0; }
+  .vc-msg-sign { font-size: 11px; margin-top: 2px; }
+  .vc-wishes-grid { gap: 5px; }
+  .vc-wish-card { padding: 5px 8px; }
+  .vc-wish-kanji { flex: 0 0 22px; height: 22px; font-size: 13px; }
+  .vc-wish-name { font-size: 11px; }
+  .vc-wish-text { font-size: 12px; line-height: 1.15; }
 }

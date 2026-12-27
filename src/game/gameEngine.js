@@ -251,9 +251,14 @@ export function createGameEngine({
 
       if (boss.isFinal) {
         ended = true;
+        player.vx = 0;
+        player.vy = 0;
+        player.attackAnimFrames = 0;
+        player.poseMode = 'victory';
+        player.poseTimer = 300;
         setTimeout(() => {
           onVictory({ score, gemsCollected, rescuedIds: [...rescuedSet] });
-        }, 1600);
+        }, 1800);
       }
     }
     pushHud(true);
@@ -346,7 +351,11 @@ export function createGameEngine({
 
   const updateTick = () => {
     frames++;
-    if (paused || ended) return;
+    if (paused) return;
+    if (ended) {
+      if (boss.defeated && boss.isFinal) particles.update();
+      return;
+    }
 
     if (cutscene.active) {
       particles.update();
@@ -925,7 +934,6 @@ export function createGameEngine({
     rafId = requestAnimationFrame(loop);
   };
 
-  let lastTap = 0;
   const onPointerDown = (e) => {
     synth.init();
     if (cutscene.active) {
@@ -933,22 +941,6 @@ export function createGameEngine({
         cutscene.active = false;
         synth.playSfx('unlock');
       }
-      return;
-    }
-    // Easter egg: double-tap Akari for heroic pose
-    const rect = canvas.getBoundingClientRect();
-    const cx = ((e.clientX - rect.left) / rect.width) * viewW;
-    const cy = ((e.clientY - rect.top) / rect.height) * VIEW_H;
-    const ax = player.x - cameraX;
-    if (cx >= ax - 24 && cx <= ax + player.width + 24 && cy >= player.y - 24 && cy <= player.y + player.height + 24) {
-      const now = Date.now();
-      if (now - lastTap < 320) {
-        player.poseMode = player.poseMode === 'victory' ? null : 'victory';
-        player.poseTimer = 180;
-        synth.playSfx('unlock');
-        particles.addStarBurst(player.x + player.width / 2, player.y + player.height / 2, '#ffd13b', 12);
-      }
-      lastTap = now;
     }
   };
 

@@ -153,7 +153,13 @@ def pack_atlas(
     frames_meta: dict[str, list[dict]] = {k: [None] * len(v) for k, v in named_groups.items()}
     for group_name, idx, px, py, w, h, im in placements:
         sheet.paste(im, (px, py), im)
-        frames_meta[group_name][idx] = {"x": px, "y": py, "w": w, "h": h}
+        # Measure horizontal centroid of the bottom 18% opaque pixels (actual feet!)
+        alpha = im.getchannel("A")
+        apx = alpha.load()
+        y_lo = int(h * 0.82)
+        xs = [x for y in range(y_lo, h) for x in range(w) if apx[x, y] > 25]
+        ax = round(max(0.14, min(0.86, (sum(xs) / len(xs)) / max(1, w))), 3) if xs else 0.5
+        frames_meta[group_name][idx] = {"x": px, "y": py, "w": w, "h": h, "ax": ax}
 
     out_image.parent.mkdir(parents=True, exist_ok=True)
     save_kwargs = {"format": "WEBP", "lossless": lossless, "method": 6}

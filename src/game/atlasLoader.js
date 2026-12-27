@@ -93,7 +93,8 @@ export function drawAtlasFrame(
   const aspect = frame.w / (frame.h || 1);
   const drawW = targetHeight * aspect;
   const drawH = targetHeight;
-  const drawX = centerX - drawW / 2;
+  const anchorX = options.useAnchor !== false && typeof frame.ax === 'number' ? frame.ax : 0.5;
+  const drawX = centerX - drawW * anchorX;
   const drawY = bottomY - drawH;
 
   const flipDefault =
@@ -109,7 +110,7 @@ export function drawAtlasFrame(
   if (shouldFlip) {
     ctx.translate(centerX, bottomY - drawH / 2);
     ctx.scale(-1, 1);
-    ctx.drawImage(atlas.img, frame.x, frame.y, frame.w, frame.h, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.drawImage(atlas.img, frame.x, frame.y, frame.w, frame.h, -drawW * anchorX, -drawH / 2, drawW, drawH);
   } else {
     ctx.drawImage(atlas.img, frame.x, frame.y, frame.w, frame.h, drawX, drawY, drawW, drawH);
   }

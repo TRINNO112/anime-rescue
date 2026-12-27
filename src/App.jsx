@@ -8,6 +8,7 @@ import { loadSave, recordHighScore, recordStageClear } from './game/saveSystem';
 import { HUD } from './components/HUD';
 import { MobileControls } from './components/MobileControls';
 import { StartCarousel } from './components/StartCarousel';
+import { VictoryScreen } from './components/VictoryScreen';
 
 const LOADING_PETALS = Array.from({ length: 16 }, (_, i) => ({
   x: `${((i * 19 + 7) % 94) + 3}%`,
@@ -16,20 +17,6 @@ const LOADING_PETALS = Array.from({ length: 16 }, (_, i) => ({
   delay: `${(i % 6) * 0.7}s`,
   size: `${7 + (i % 4) * 3}px`,
 }));
-
-const VICTORY_CONFETTI = Array.from({ length: 28 }, (_, i) => {
-  const colors = ['#ffd13b', '#ff3b6b', '#8c52ff', '#00e5ff', '#ff6f9c', '#ffb347', '#4ade80'];
-  return {
-    color: colors[i % colors.length],
-    cw: `${5 + (i % 4) * 2}px`,
-    ch: `${8 + (i % 5) * 2}px`,
-    cf: `${3.2 + (i % 4) * 0.9}s`,
-    cs: `${1.6 + (i % 3) * 0.6}s`,
-    cd: `${(i % 7) * 0.5}s`,
-    cx: `${((i % 2 === 0 ? 1 : -1) * (12 + (i % 4) * 10))}px`,
-    left: `${((i * 13 + 5) % 96) + 2}%`,
-  };
-});
 
 function App() {
   const [gameState, setGameState] = useState('START'); // START | PLAYING | STAGE_CLEAR | GAME_OVER | VICTORY
@@ -510,111 +497,16 @@ function App() {
         </div>
       )}
 
-      {/* Victory Birthday Screen (Preserving Trinno's message, fonts & 'V' shortcut!) */}
+      {/* Redesigned Victory Birthday Ending Page (Matching Start Screen aesthetic + Akari victory pose!) */}
       {gameState === 'VICTORY' && (
-        <div className="victory-scroll">
-          <div className="victory-screen">
-            <div className="vc-glow" aria-hidden="true" />
-            <div className="vc-confetti" aria-hidden="true">
-              {VICTORY_CONFETTI.map((c, i) => (
-                <div
-                  key={i}
-                  className="vc-confetti-piece"
-                  style={{
-                    '--cc': c.color,
-                    '--cw': c.cw,
-                    '--ch': c.ch,
-                    '--cf': c.cf,
-                    '--cs': c.cs,
-                    '--cd': c.cd,
-                    '--cx': c.cx,
-                    left: c.left,
-                  }}
-                />
-              ))}
-            </div>
-
-            <span className="vc-eyebrow">✧ 誕生日おめでとう ✧</span>
-            <h1 className="vc-title">
-              <span className="vc-title-line">HAPPY</span>
-              <span className="vc-title-line vc-title-big">BIRTHDAY</span>
-              <span className="vc-title-line vc-title-name">AKARI</span>
-            </h1>
-
-            <p className="vc-note">
-              The shadows are gone, every cell is broken, and everyone you saved
-              is standing here just to say one thing &mdash;{' '}
-              <strong>today belongs to you.</strong> 🎂
-            </p>
-
-            <div className="vc-personal-msg">
-              <span className="vc-msg-from">A message from TRINNO ✉️</span>
-              <p className="vc-msg-text">
-                Hey Akari — you really crushed it out there. Every shadow, every boss,
-                every locked cage — you faced them all head-on, and honestly, I wouldn&rsquo;t
-                expect anything less from you.
-              </p>
-              <p className="vc-msg-text">
-                I built this entire game from scratch, just for you — every sprite, every level,
-                every line of code. It was <strong>absolutely worth it</strong> if it made you
-                smile even once while playing.
-              </p>
-              <p className="vc-msg-text">
-                <strong>Happy Birthday, Akari.</strong> Wishing you the brightest, happiest year ahead! 🎂✨
-              </p>
-              <span className="vc-msg-sign">— TRINNO</span>
-            </div>
-
-            <ul className="vc-wishes">
-              <li className="vc-wish" style={{ '--ally': '#8ecae6' }}>
-                <span className="vc-wish-face">🗡️</span>
-                <div>
-                  <div className="vc-wish-name">Muichiro</div>
-                  <div className="vc-wish-text">&ldquo;The mist cleared just for today. Happy birthday, Akari.&rdquo;</div>
-                </div>
-              </li>
-              <li className="vc-wish" style={{ '--ally': '#fb8500' }}>
-                <span className="vc-wish-face">🍷</span>
-                <div>
-                  <div className="vc-wish-name">Chuuya</div>
-                  <div className="vc-wish-text">&ldquo;Gravity bends for you tonight. Cheers, birthday girl!&rdquo;</div>
-                </div>
-              </li>
-              <li className="vc-wish" style={{ '--ally': '#e0b1cb' }}>
-                <span className="vc-wish-face">💍</span>
-                <div>
-                  <div className="vc-wish-name">Yuta</div>
-                  <div className="vc-wish-text">&ldquo;Rika and I will keep you safe. Always. Happy birthday.&rdquo;</div>
-                </div>
-              </li>
-              <li className="vc-wish" style={{ '--ally': '#219ebc' }}>
-                <span className="vc-wish-face">🌊</span>
-                <div>
-                  <div className="vc-wish-name">Giyu</div>
-                  <div className="vc-wish-text">&ldquo;Still water, clear sky. You earned this day.&rdquo;</div>
-                </div>
-              </li>
-            </ul>
-
-            <div className="vc-stats">
-              <span><b>0{alliesFreedCount}</b> Allies Freed</span>
-              <span><b>{Math.max(carriedScore, hud.score).toLocaleString()}</b> Score</span>
-              <span><b>4/4</b> Stages</span>
-            </div>
-
-            <div className="modal-btns row">
-              <button className="vc-again" onClick={() => startStage(0, { atCheckpoint: false, keepScore: 0 })}>
-                Play Again ↺
-              </button>
-              <button className="btn-ghost" onClick={toggleAudio}>
-                {isMuted ? '🔇 Unmute Music' : '♪ Mute Music'}
-              </button>
-              <button className="btn-ghost" onClick={() => setGameState('START')}>
-                Title Menu
-              </button>
-            </div>
-          </div>
-        </div>
+        <VictoryScreen
+          score={Math.max(carriedScore, hud.score)}
+          alliesCount={alliesFreedCount}
+          isMuted={isMuted}
+          onToggleAudio={toggleAudio}
+          onPlayAgain={() => startStage(0, { atCheckpoint: false, keepScore: 0 })}
+          onTitle={() => setGameState('START')}
+        />
       )}
     </div>
   );

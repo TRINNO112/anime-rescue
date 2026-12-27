@@ -80,7 +80,7 @@ export const CHARACTERS = [
     hairColor: '#121212',
     hairTip: '#121212',
     atlasKey: 'companions',
-    previewGroup: 'giyu_idle',
+    previewGroup: 'giyu_walk',
     attackGroup: 'giyu_attack',
     stats: { power: 4, speed: 4, agility: 5 },
     stage: 3,
