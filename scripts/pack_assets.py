@@ -139,6 +139,7 @@ def pack_atlas(
     quality: int = 88,
     meta_extra: dict | None = None,
     anchor_fn=None,
+    fixed_anchors: dict[str, float] | None = None,
 ) -> dict:
     """Shelf-pack all named frame lists into a single padded WebP sprite sheet."""
     items = []
@@ -172,7 +173,9 @@ def pack_atlas(
     frames_meta: dict[str, list[dict]] = {k: [None] * len(v) for k, v in named_groups.items()}
     for group_name, idx, px, py, w, h, im in placements:
         sheet.paste(im, (px, py), im)
-        if anchor_fn is not None:
+        if fixed_anchors and group_name in fixed_anchors:
+            ax = fixed_anchors[group_name]
+        elif anchor_fn is not None:
             ax = anchor_fn(im)
         else:
             # Measure horizontal centroid of the bottom 18% opaque pixels (actual feet!)
@@ -295,7 +298,7 @@ def build_companions():
     specs = {
         "muichiro": {"dir": raw_root / "muichiro", "flipDefault": True, "maxWalk": 12, "maxAtk": 14, "maxH": 128, "pixel": False, "preAligned": True},
         "chuuya": {"dir": raw_root / "chuuya", "flipDefault": True, "maxWalk": 12, "maxAtk": 14, "maxH": 128, "pixel": False, "preAligned": True},
-        "yuta": {"dir": raw_root / "yuta", "flipDefault": False, "maxWalk": 12, "maxAtk": 12, "maxH": 128, "pixel": False, "preAligned": False},
+        "yuta": {"dir": raw_root / "yuta", "flipDefault": False, "maxWalk": 12, "maxAtk": 14, "maxH": 128, "pixel": False, "preAligned": True},
         "giyu": {"dir": raw_root / "giyu", "flipDefault": False, "maxWalk": 12, "maxAtk": 14, "maxH": 128, "pixel": False, "preAligned": True},
     }
     groups = {}
@@ -315,7 +318,8 @@ def build_companions():
     return pack_atlas(
         groups, OUT / "companions.webp", OUT / "companions.json",
         max_width=1536, lossless=False, quality=86,
-        meta_extra={"flipDefault": flip_map}
+        meta_extra={"flipDefault": flip_map},
+        fixed_anchors={"yuta_attack": 0.24},
     )
 
 
