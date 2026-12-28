@@ -1,7 +1,8 @@
-// Modular 2D Particle, Floating Text, FX Sprite, and Screen Shake Engine
+// Modular 2D Particle, Floating Text, FX Sprite, and Screen Shake Engine (Zero-churn mobile friendly!)
 import { drawAtlasCentered } from './atlasLoader';
 
-const MAX_PARTICLES = 240;
+const MAX_PARTICLES = 180;
+const CONFETTI_COLORS = ['#ffd13b', '#ff3b6b', '#8c52ff', '#00e5ff', '#ff6f9c', '#4ade80'];
 
 export class ParticleEngine {
   constructor() {
@@ -10,6 +11,8 @@ export class ParticleEngine {
     this.fxAnims = [];
     this.screenShakeTime = 0;
     this.screenShakeIntensity = 0;
+    this.shakeX = 0;
+    this.shakeY = 0;
   }
 
   triggerShake(durationFrames = 12, intensity = 6) {
@@ -17,18 +20,23 @@ export class ParticleEngine {
     this.screenShakeIntensity = Math.max(this.screenShakeIntensity, intensity);
   }
 
-  getShakeOffset() {
-    if (this.screenShakeTime <= 0) return { x: 0, y: 0 };
+  /** Advance shake strictly inside fixed 60Hz updateTick() (never inside render!). */
+  updateShake() {
+    if (this.screenShakeTime <= 0) {
+      this.shakeX = 0;
+      this.shakeY = 0;
+      return;
+    }
     this.screenShakeTime--;
-    return {
-      x: (Math.random() - 0.5) * this.screenShakeIntensity,
-      y: (Math.random() - 0.5) * this.screenShakeIntensity,
-    };
+    this.shakeX = Math.round((Math.random() - 0.5) * this.screenShakeIntensity);
+    this.shakeY = Math.round((Math.random() - 0.5) * this.screenShakeIntensity);
   }
 
   _push(p) {
     if (this.particles.length >= MAX_PARTICLES) {
-      this.particles.shift();
+      // O(1) drop oldest via overwrite instead of O(n) shift()
+      this.particles[0] = this.particles[this.particles.length - 1];
+      this.particles.pop();
     }
     this.particles.push(p);
   }
@@ -38,7 +46,7 @@ export class ParticleEngine {
   }
 
   addFloatingText(x, y, text, color = '#ffd13b', size = 14) {
-    this.texts.push({ x, y, text, color, size, age: 0, maxAge: 46 });
+    this.texts.push({ x, y, text, color, size, age: 0, maxAge: 52, font: `900 ${size}px Outfit, system-ui, sans-serif` });
   }
 
   addExplosion(x, y, color, count = 12, speedScale = 1.0) {
@@ -54,6 +62,9 @@ export class ParticleEngine {
         life: 24 + Math.random() * 18,
         maxLife: 42,
         shape: Math.random() > 0.5 ? 'circle' : 'square',
+        rotation: 0,
+        rotSpeed: 0,
+        gravity: 0,
       });
     }
   }
@@ -69,13 +80,16 @@ export class ParticleEngine {
         life: 14 + Math.random() * 10,
         maxLife: 24,
         shape: 'circle',
+        rotation: 0,
+        rotSpeed: 0,
+        gravity: 0,
       });
     }
   }
 
   addRescueEnergyBurst(x, y, charColor) {
-    for (let i = 0; i < 32; i++) {
-      const angle = (i / 32) * Math.PI * 2;
+    for (let i = 0; i < 28; i++) {
+      const angle = (i / 28) * Math.PI * 2;
       const speed = Math.random() * 5.5 + 2.8;
       this._push({
         x, y,
@@ -86,11 +100,14 @@ export class ParticleEngine {
         life: 36 + Math.random() * 16,
         maxLife: 52,
         shape: 'spark',
+        rotation: 0,
+        rotSpeed: 0,
+        gravity: 0,
       });
     }
   }
 
-  addStarBurst(x, y, color, count = 20) {
+  addStarBurst(x, y, color, count = 18) {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = Math.random() * 4.5 + 2;
@@ -103,15 +120,14 @@ export class ParticleEngine {
         life: 44 + Math.random() * 16,
         maxLife: 60,
         shape: 'star',
-        rotation: Math.random() * 360,
-        rotSpeed: (Math.random() - 0.5) * 10,
+        rotation: Math.random() * 6.28,
+        rotSpeed: (Math.random() - 0.5) * 0.17,
         gravity: 0.06,
       });
     }
   }
 
-  addConfettiBurst(x, y, count = 56) {
-    const colors = ['#ffd13b', '#ff3b6b', '#8c52ff', '#00e5ff', '#ff6f9c', '#4ade80'];
+  addConfettiBurst(x, y, count = 48) {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = Math.random() * 7 + 2.5;
@@ -119,19 +135,22 @@ export class ParticleEngine {
         x, y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 5,
-        color: colors[i % colors.length],
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
         size: Math.random() * 5 + 3,
         life: 70 + Math.random() * 36,
         maxLife: 106,
         shape: 'confetti',
-        rotation: Math.random() * 360,
-        rotSpeed: (Math.random() - 0.5) * 12,
+        rotation: Math.random() * 6.28,
+        rotSpeed: (Math.random() - 0.5) * 0.21,
         gravity: 0.12,
       });
     }
   }
 
   update() {
+    this.updateShake();
+
+    // O(1) swap-and-pop removal for particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.x += p.vx;
@@ -140,82 +159,111 @@ export class ParticleEngine {
         p.vy += p.gravity;
         p.vx *= 0.99;
       }
-      if (p.rotation !== undefined) p.rotation += p.rotSpeed || 0;
+      if (p.rotSpeed) p.rotation += p.rotSpeed;
       p.life--;
-      if (p.life <= 0) this.particles.splice(i, 1);
+      if (p.life <= 0) {
+        const last = this.particles.length - 1;
+        this.particles[i] = this.particles[last];
+        this.particles.pop();
+      }
     }
 
     for (let i = this.fxAnims.length - 1; i >= 0; i--) {
       const fx = this.fxAnims[i];
       fx.age++;
-      if (fx.age >= fx.maxAge) this.fxAnims.splice(i, 1);
+      if (fx.age >= fx.maxAge) {
+        const last = this.fxAnims.length - 1;
+        this.fxAnims[i] = this.fxAnims[last];
+        this.fxAnims.pop();
+      }
     }
 
     for (let i = this.texts.length - 1; i >= 0; i--) {
       const t = this.texts[i];
-      t.y -= 1.05;
+      t.y -= 0.9;
       t.age++;
-      if (t.age >= t.maxAge) this.texts.splice(i, 1);
+      if (t.age >= t.maxAge) {
+        const last = this.texts.length - 1;
+        this.texts[i] = this.texts[last];
+        this.texts.pop();
+      }
     }
   }
 
   draw(ctx, cameraX) {
-    // 1. Particles
-    for (let i = 0; i < this.particles.length; i++) {
-      const p = this.particles[i];
-      const alpha = Math.max(0, p.life / p.maxLife);
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = p.color;
-      const px = p.x - cameraX;
-      const py = p.y;
-      if (p.shape === 'confetti') {
-        ctx.translate(px, py);
-        ctx.rotate((p.rotation || 0) * Math.PI / 180);
-        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
-      } else if (p.shape === 'circle' || p.shape === 'spark') {
-        ctx.beginPath();
-        ctx.arc(px, py, p.size, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (p.shape === 'star') {
-        ctx.translate(px, py);
-        ctx.rotate((p.rotation || 0) * Math.PI / 180);
-        ctx.beginPath();
-        for (let s = 0; s < 10; s++) {
-          const r = s % 2 === 0 ? p.size : p.size * 0.42;
-          const a = (s * Math.PI) / 5 - Math.PI / 2;
-          if (s === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    // 1. Particles without save/restore per particle for fast mobile Canvas batching
+    const pLen = this.particles.length;
+    if (pLen > 0) {
+      let lastColor = '';
+      for (let i = 0; i < pLen; i++) {
+        const p = this.particles[i];
+        ctx.globalAlpha = p.life > 0 ? p.life / p.maxLife : 0;
+        if (p.color !== lastColor) {
+          ctx.fillStyle = p.color;
+          lastColor = p.color;
         }
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        ctx.fillRect(px - p.size / 2, py - p.size / 2, p.size, p.size);
+        const px = p.x - cameraX;
+        const py = p.y;
+        if (p.shape === 'confetti') {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(p.rotation);
+          ctx.fillRect(-p.size * 0.5, -p.size * 0.25, p.size, p.size * 0.5);
+          ctx.restore();
+        } else if (p.shape === 'circle' || p.shape === 'spark') {
+          ctx.beginPath();
+          ctx.arc(px, py, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.shape === 'star') {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(p.rotation);
+          ctx.beginPath();
+          for (let s = 0; s < 10; s++) {
+            const r = s % 2 === 0 ? p.size : p.size * 0.42;
+            const a = s * 0.6283185 - 1.5707963;
+            if (s === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.fillRect(px - p.size * 0.5, py - p.size * 0.5, p.size, p.size);
+        }
       }
-      ctx.restore();
+      ctx.globalAlpha = 1;
     }
 
-    // 2. Atlas-backed FX animations
+    // 2. Atlas-backed FX animations (7 non-empty enemy_death frames safe)
     for (let i = 0; i < this.fxAnims.length; i++) {
       const fx = this.fxAnims[i];
-      const progress = fx.age / fx.maxAge;
-      const frameIdx = Math.floor(progress * 8);
-      drawAtlasCentered(ctx, 'fx', fx.group, frameIdx, fx.x - cameraX, fx.y, fx.size, fx.smooth, fx.rotation);
+      const frameIdx = Math.floor((fx.age / fx.maxAge) * 7);
+      const isField = fx.group === 'energy_field';
+      if (isField) {
+        ctx.globalAlpha = Math.max(0.08, (1 - fx.age / fx.maxAge) * 0.62);
+      }
+      drawAtlasCentered(ctx, 'fx', fx.group, frameIdx, fx.x - cameraX, fx.y, fx.size, fx.smooth || isField, fx.rotation);
+      if (isField) ctx.globalAlpha = 1;
     }
 
-    // 3. Floating score / combat popups
-    for (let i = 0; i < this.texts.length; i++) {
-      const t = this.texts[i];
-      const alpha = Math.max(0, 1 - t.age / t.maxAge);
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.font = `900 ${t.size}px Outfit, system-ui, sans-serif`;
+    // 3. Crisp dark-outlined floating combat popups (high contrast over Stage 4 lava!)
+    if (this.texts.length > 0) {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#07040f';
-      ctx.fillText(t.text, t.x - cameraX + 1.5, t.y + 1.5);
-      ctx.fillStyle = t.color;
-      ctx.fillText(t.text, t.x - cameraX, t.y);
-      ctx.restore();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = 'rgba(7, 4, 15, 0.92)';
+      for (let i = 0; i < this.texts.length; i++) {
+        const t = this.texts[i];
+        ctx.globalAlpha = Math.max(0, 1 - t.age / t.maxAge);
+        ctx.font = t.font;
+        const tx = Math.round(t.x - cameraX);
+        const ty = Math.round(t.y);
+        ctx.strokeText(t.text, tx, ty);
+        ctx.fillStyle = t.color;
+        ctx.fillText(t.text, tx, ty);
+      }
+      ctx.globalAlpha = 1;
     }
   }
 }

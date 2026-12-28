@@ -92,26 +92,36 @@ export function drawAtlasFrame(
   if (!frame) return false;
 
   const aspect = frame.w / (frame.h || 1);
-  const drawW = targetHeight * aspect;
-  const drawH = targetHeight;
+  const drawW = Math.round(targetHeight * aspect);
+  const drawH = Math.round(targetHeight);
   const anchorX = options.useAnchor !== false && typeof frame.ax === 'number' ? frame.ax : 0.5;
-  const drawX = centerX - drawW * anchorX;
-  const drawY = bottomY - drawH;
+  const rcx = Math.round(centerX);
+  const rby = Math.round(bottomY);
+  const drawX = Math.round(rcx - drawW * anchorX);
+  const drawY = rby - drawH;
 
   const flipDefault =
     options.flipDefault !== undefined
       ? options.flipDefault
       : Boolean(atlas.flipDefault && atlas.flipDefault[groupName]);
   const shouldFlip = flipDefault ? !facingLeft : facingLeft;
+  const wantSmooth = options.smooth !== undefined ? options.smooth : atlasKey === 'companions';
+  const hasAlpha = options.alpha !== undefined && options.alpha < 0.999;
+
+  if (!shouldFlip && !hasAlpha) {
+    if (ctx.imageSmoothingEnabled !== wantSmooth) ctx.imageSmoothingEnabled = wantSmooth;
+    ctx.drawImage(atlas.img, frame.x, frame.y, frame.w, frame.h, drawX, drawY, drawW, drawH);
+    return true;
+  }
 
   ctx.save();
-  if (options.alpha !== undefined) ctx.globalAlpha *= options.alpha;
-  ctx.imageSmoothingEnabled = options.smooth !== undefined ? options.smooth : atlasKey === 'companions';
+  if (hasAlpha) ctx.globalAlpha *= options.alpha;
+  if (ctx.imageSmoothingEnabled !== wantSmooth) ctx.imageSmoothingEnabled = wantSmooth;
 
   if (shouldFlip) {
-    ctx.translate(centerX, bottomY - drawH / 2);
+    ctx.translate(rcx, rby - drawH / 2);
     ctx.scale(-1, 1);
-    ctx.drawImage(atlas.img, frame.x, frame.y, frame.w, frame.h, -drawW * anchorX, -drawH / 2, drawW, drawH);
+    ctx.drawImage(atlas.img, frame.x, frame.y, frame.w, frame.h, Math.round(-drawW * anchorX), Math.round(-drawH / 2), drawW, drawH);
   } else {
     ctx.drawImage(atlas.img, frame.x, frame.y, frame.w, frame.h, drawX, drawY, drawW, drawH);
   }
@@ -134,11 +144,19 @@ export function drawAtlasCentered(ctx, atlasKey, groupName, frameIdx, cx, cy, si
   const aspect = frame.w / (frame.h || 1);
   const drawH = aspect >= 1 ? size / aspect : size;
   const drawW = aspect >= 1 ? size : size * aspect;
+  const rcx = Math.round(cx);
+  const rcy = Math.round(cy);
+
+  if (!rotation) {
+    if (ctx.imageSmoothingEnabled !== smooth) ctx.imageSmoothingEnabled = smooth;
+    ctx.drawImage(atlas.img, frame.x, frame.y, frame.w, frame.h, Math.round(rcx - drawW / 2), Math.round(rcy - drawH / 2), Math.round(drawW), Math.round(drawH));
+    return true;
+  }
 
   ctx.save();
   ctx.imageSmoothingEnabled = smooth;
-  ctx.translate(cx, cy);
-  if (rotation) ctx.rotate(rotation);
+  ctx.translate(rcx, rcy);
+  ctx.rotate(rotation);
   ctx.drawImage(atlas.img, frame.x, frame.y, frame.w, frame.h, -drawW / 2, -drawH / 2, drawW, drawH);
   ctx.restore();
   return true;
@@ -146,32 +164,36 @@ export function drawAtlasCentered(ctx, atlasKey, groupName, frameIdx, cx, cy, si
 
 /**
  * Return a CSS-ready sprite sheet background style for previewing animated/static frames in React UI
- * (e.g., Character Select Carousel on the front page!).
+ * (e.g., Character Select Carousel and Victory portrait!).
  */
-export function getAtlasPreviewStyle(atlasKey, groupName, frameIdx = 0, heightPx = 96) {
+export function getAtlasPreviewStyle(atlasKey, groupName, frameIdx = 0, heightPx = 96, maxWidthPx = 0) {
   const atlas = atlases[atlasKey];
   if (!atlas || !atlas.frames || !atlas.frames[groupName]) return null;
   const group = atlas.frames[groupName];
   const f = group[((frameIdx % group.length) + group.length) % group.length];
   if (!f) return null;
-  const scale = heightPx / f.h;
+  let scale = heightPx / f.h;
+  if (maxWidthPx > 0 && f.w * scale > maxWidthPx) {
+    scale = maxWidthPx / f.w;
+  }
   const flipDefault = Boolean(atlas.flipDefault && atlas.flipDefault[groupName]);
   const baseKey = groupName.replace(/_(walk|attack|idle)$/, '');
   const shouldFlip = flipDefault || Boolean(atlas.flipDefault && atlas.flipDefault[baseKey]);
   return {
     width: `${Math.round(f.w * scale)}px`,
-    height: `${Math.round(heightPx)}px`,
+    height: `${Math.round(f.h * scale)}px`,
     backgroundImage: `url(${resolveUrl(atlas.image)})`,
     backgroundRepeat: 'no-repeat',
     backgroundSize: `${(atlas.width * scale).toFixed(2)}px ${(atlas.height * scale).toFixed(2)}px`,
     backgroundPosition: `${(-f.x * scale).toFixed(2)}px ${(-f.y * scale).toFixed(2)}px`,
     imageRendering: atlasKey === 'akari' || atlasKey === 'enemies' ? 'pixelated' : 'auto',
     transform: shouldFlip ? 'scaleX(-1)' : 'none',
+    '--ax': typeof f.ax === 'number' ? f.ax : 0.5,
   };
 }
 
 /**
- * Preload ALL 4 sprite-sheet atlases + ALL 4 stage environments upfront (~0.44 MB total!).
+ * Preload all sprite-sheet atlases + stage environments upfront (<0.65 MB total).
  */
 export async function preloadAllAssets(onProgress) {
   loadErrors.length = 0;

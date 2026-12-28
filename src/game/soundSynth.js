@@ -4,17 +4,27 @@ export class SoundSynth {
     this.ctx = null;
     this.muted = false;
     this.bgmPlaying = false;
+    this._bgmStage = 0;
+    this._shouldPlayVictory = false;
     this.synthBgmInterval = null;
     this.birthdayInterval = null;
     this.victoryAudio = null;
+    this.giyuSlashAudio = null;
+    this._noiseBufferShort = null;
   }
 
   toggleMute() {
     this.muted = !this.muted;
     if (this.muted) {
       if (this.victoryAudio) this.victoryAudio.pause();
-    } else if (this.victoryAudio && !this.victoryAudio.paused) {
-      this.victoryAudio.play().catch(() => {});
+      if (this.giyuSlashAudio) this.giyuSlashAudio.pause();
+      this.stopBirthdayTheme();
+    } else if (this._shouldPlayVictory) {
+      if (this.victoryAudio) {
+        this.victoryAudio.play().catch(() => this.playBirthdayTheme());
+      } else {
+        this.playVictoryTrack();
+      }
     }
     return this.muted;
   }
@@ -27,17 +37,19 @@ export class SoundSynth {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    if (this.ctx && !this._noiseBufferShort) {
+      const bufferSize = Math.floor(this.ctx.sampleRate * 0.22);
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      this._noiseBufferShort = buffer;
+    }
   }
 
-  createNoiseBuffer(duration = 0.18) {
+  getNoiseBuffer() {
     if (!this.ctx) return null;
-    const bufferSize = Math.floor(this.ctx.sampleRate * duration);
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-    return buffer;
+    if (!this._noiseBufferShort) this.init();
+    return this._noiseBufferShort;
   }
 
   playSfx(type) {
@@ -59,7 +71,7 @@ export class SoundSynth {
         osc.start(now);
         osc.stop(now + 0.15);
       } else if (type === 'sword' || type === 'attack') {
-        const nBuffer = this.createNoiseBuffer(0.14);
+        const nBuffer = this.getNoiseBuffer();
         if (nBuffer) {
           const noise = this.ctx.createBufferSource();
           noise.buffer = nBuffer;
@@ -72,6 +84,7 @@ export class SoundSynth {
           ng.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
           noise.connect(filter).connect(ng).connect(this.ctx.destination);
           noise.start(now);
+          noise.stop(now + 0.14);
         }
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
@@ -84,7 +97,9 @@ export class SoundSynth {
         osc.start(now);
         osc.stop(now + 0.13);
       } else if (type === 'special') {
-        [330, 494, 659, 988].forEach((f, i) => {
+        const freqs = [330, 494, 659, 988];
+        for (let i = 0; i < freqs.length; i++) {
+          const f = freqs[i];
           const osc = this.ctx.createOscillator();
           const g = this.ctx.createGain();
           osc.type = 'sawtooth';
@@ -98,7 +113,7 @@ export class SoundSynth {
           osc.connect(filt).connect(g).connect(this.ctx.destination);
           osc.start(now + i * 0.04);
           osc.stop(now + i * 0.04 + 0.25);
-        });
+        }
       } else if (type === 'gem') {
         const osc = this.ctx.createOscillator();
         const g = this.ctx.createGain();
@@ -130,7 +145,7 @@ export class SoundSynth {
         osc.start(now);
         osc.stop(now + 0.2);
       } else if (type === 'bossHit') {
-        const nBuffer = this.createNoiseBuffer(0.22);
+        const nBuffer = this.getNoiseBuffer();
         if (nBuffer) {
           const noise = this.ctx.createBufferSource();
           noise.buffer = nBuffer;
@@ -142,6 +157,7 @@ export class SoundSynth {
           ng.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
           noise.connect(filter).connect(ng).connect(this.ctx.destination);
           noise.start(now);
+          noise.stop(now + 0.22);
         }
         const osc = this.ctx.createOscillator();
         const og = this.ctx.createGain();
@@ -171,9 +187,9 @@ export class SoundSynth {
         this.giyuSlashAudio.volume = 0.7;
       }
       this.giyuSlashAudio.currentTime = 0;
-      this.giyuSlashAudio.play().catch(() => this.playSfx('special'));
+      this.giyuSlashAudio.play().catch(() => {});
     } catch {
-      this.playSfx('special');
+      // Already played base special SFX in gameEngine
     }
   }
 
@@ -211,6 +227,12 @@ export class SoundSynth {
   }
 
   startBgm(stageIndex = 0) {
+    this._shouldPlayVictory = false;
+    this.stopBirthdayTheme();
+    if (this.victoryAudio) {
+      this.victoryAudio.pause();
+      this.victoryAudio.currentTime = 0;
+    }
     if (this.muted) return;
     this.init();
     if (this.bgmPlaying && this._bgmStage === stageIndex) return;
@@ -227,16 +249,22 @@ export class SoundSynth {
     this.bgmPlaying = false;
   }
 
-  stopBgm() {
-    this.stopSynthBgm();
+  stopBirthdayTheme() {
     if (this.birthdayInterval) {
       clearInterval(this.birthdayInterval);
       this.birthdayInterval = null;
     }
+  }
+
+  stopBgm() {
+    this._shouldPlayVictory = false;
+    this.stopSynthBgm();
+    this.stopBirthdayTheme();
     if (this.victoryAudio) {
       this.victoryAudio.pause();
       this.victoryAudio.currentTime = 0;
     }
+    if (this.giyuSlashAudio) this.giyuSlashAudio.pause();
   }
 
   startSynthBgmLoop(stageIndex = 0) {
@@ -260,12 +288,14 @@ export class SoundSynth {
     let step = 0;
     const tempo = stageIndex === 3 ? 420 : stageIndex === 2 ? 480 : 560;
     const tick = () => {
-      if (this.muted || !this.bgmPlaying) return;
+      if (this.muted || !this.bgmPlaying || document.hidden) return;
       try {
         this.playSynthNote(melody[step % melody.length], 0.65, 'sine', 0.035, 1400);
         if (step % 4 === 0) {
           const ch = chords[Math.floor(step / 4) % chords.length];
-          ch.forEach((n) => this.playSynthNote(n, 1.8, 'triangle', 0.018, 560));
+          for (let i = 0; i < ch.length; i++) {
+            this.playSynthNote(ch[i], 1.8, 'triangle', 0.018, 560);
+          }
         }
         step++;
       } catch {
@@ -278,8 +308,9 @@ export class SoundSynth {
 
   playVictoryTrack() {
     this.stopSynthBgm();
+    this.stopBirthdayTheme();
+    this._shouldPlayVictory = true;
     if (this.muted) return;
-    // Lazy-load Twelve_Candles_Burning.mp3 only on Victory screen to keep initial load tiny
     const baseUrl = import.meta.env.BASE_URL || './';
     const src = (baseUrl.endsWith('/') ? baseUrl : baseUrl + '/') + 'Twelve_Candles_Burning.mp3';
     if (!this.victoryAudio) {
@@ -292,7 +323,6 @@ export class SoundSynth {
     }
     this.victoryAudio.currentTime = 0;
     this.victoryAudio.play().catch(() => {
-      // Fallback to Web Audio birthday melody if MP3 fails or autoplay blocked
       this.playBirthdayTheme();
     });
   }
@@ -300,8 +330,8 @@ export class SoundSynth {
   playBirthdayTheme() {
     try {
       this.init();
-      if (!this.ctx) return;
-      if (this.birthdayInterval) clearInterval(this.birthdayInterval);
+      if (!this.ctx || !this._shouldPlayVictory) return;
+      this.stopBirthdayTheme();
       const melody = [
         [261.63, 0.35], [261.63, 0.2], [293.66, 0.5], [261.63, 0.5], [349.23, 0.5], [329.63, 0.9],
         [261.63, 0.35], [261.63, 0.2], [293.66, 0.5], [261.63, 0.5], [392.0, 0.5], [349.23, 0.9],
@@ -309,14 +339,16 @@ export class SoundSynth {
         [466.16, 0.35], [466.16, 0.2], [440.0, 0.5], [349.23, 0.5], [392.0, 0.5], [349.23, 1.1],
       ];
       const playMelody = () => {
-        if (this.muted || !this.ctx) return;
+        if (this.muted || !this.ctx || !this._shouldPlayVictory || document.hidden) return;
         const now = this.ctx.currentTime;
         let elapsed = 0;
-        melody.forEach(([note, dur]) => {
+        for (let i = 0; i < melody.length; i++) {
+          const note = melody[i][0];
+          const dur = melody[i][1];
           this.playSynthNote(note, dur, 'triangle', 0.16, 2000, now + elapsed);
           this.playSynthNote(note * 0.5, dur, 'sine', 0.11, 1000, now + elapsed);
           elapsed += dur + 0.06;
-        });
+        }
       };
       playMelody();
       this.birthdayInterval = setInterval(playMelody, 8800);

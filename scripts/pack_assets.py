@@ -307,17 +307,11 @@ def build_companions():
             atk_raw = [Image.open(p).convert("RGBA") for p in list_frames(cfg["dir"] / "attack")]
             groups[f"{cid}_walk"] = dedupe_frames(walk_raw, cfg["maxWalk"])
             groups[f"{cid}_attack"] = dedupe_frames(atk_raw, cfg["maxAtk"])
-            if (cfg["dir"] / "idle").exists():
-                idle_raw = [Image.open(p).convert("RGBA") for p in list_frames(cfg["dir"] / "idle")]
-                groups[f"{cid}_idle"] = dedupe_frames(idle_raw, 8)
         else:
             walk_raw = [crop_and_resize(Image.open(p), max_h=cfg["maxH"], pixel_art=cfg["pixel"]) for p in list_frames(cfg["dir"] / "walking")]
             atk_raw = [crop_and_resize(Image.open(p), max_h=cfg["maxH"], pixel_art=cfg["pixel"]) for p in list_frames(cfg["dir"] / "attack")]
             groups[f"{cid}_walk"] = dedupe_frames(walk_raw, cfg["maxWalk"])
             groups[f"{cid}_attack"] = dedupe_frames(atk_raw, cfg["maxAtk"])
-            if (cfg["dir"] / "idle").exists():
-                idle_raw = [crop_and_resize(Image.open(p), max_h=cfg["maxH"], pixel_art=cfg["pixel"]) for p in list_frames(cfg["dir"] / "idle")]
-                groups[f"{cid}_idle"] = dedupe_frames(idle_raw, 8)
     return pack_atlas(
         groups, OUT / "companions.webp", OUT / "companions.json",
         max_width=1536, lossless=False, quality=86,
@@ -339,7 +333,6 @@ def build_enemies():
         "eyedemon": (gv / "flying-eye-demon" / "Sprites", "flying-eye-demon", False, 8),
         "nightmare": (gv / "Nightmare-Files" / "Sprites" / "Run", "frame", True, 3),
         "hellbeast": (gv / "Hell-Beast-Files" / "Idle" / "Sprites", "hell-beast-idle", True, 6),
-        "hellbeast_breath": (gv / "Hell-Beast-Files" / "Breath" / "Sprites", "hell-beast-breath", True, 4),
         "knight": (gv / "Terrible Knight" / "Sprites" / "Run", "frame", False, 8),
         "knight_slash": (gv / "Terrible Knight" / "Sprites" / "SwordSlash", "frame", False, 6),
         "ogre": (gv / "Ogre" / "Sprites" / "walk", "ogre-walk", True, 6),
@@ -348,7 +341,6 @@ def build_enemies():
         "dragon": (gv / "Grotto-escape-2-boss-dragon" / "sprites" / "idle", "_000", True, 6),
         "dragon_breath": (gv / "Grotto-escape-2-boss-dragon" / "sprites" / "breath", "_000", True, 7),
         "demonboss": (gv / "demon-Files" / "Sprites" / "DemonAttackBreath", "frame", True, 12),
-        "fireball": (gv / "Hell-Beast-Files" / "Fireball" / "Sprites", "frame", True, 3),
     }
     groups = {}
     flip_map = {}
@@ -366,12 +358,19 @@ def build_enemies():
 def build_fx():
     print("[4/5] Packing FX & Gems...")
     fx_dir = LEGACY / "Explosions and Magic" / "Grotto-escape-2-FX" / "sprites"
+    def non_empty_frames(folder: Path) -> list[Image.Image]:
+        out = []
+        for p in list_frames(folder):
+            im = crop_and_resize(Image.open(p), pixel_art=True)
+            if im.getchannel("A").getbbox() is not None:
+                out.append(im)
+        return out
     groups = {
-        "enemy_death": [crop_and_resize(Image.open(p), pixel_art=True) for p in list_frames(fx_dir / "enemy-death")],
-        "slash_h": [crop_and_resize(Image.open(p), pixel_art=True) for p in list_frames(fx_dir / "slash-horizontal")],
-        "slash_c": [crop_and_resize(Image.open(p), pixel_art=True) for p in list_frames(fx_dir / "slash-circular")],
-        "energy_field": [crop_and_resize(Image.open(p), pixel_art=True) for p in list_frames(fx_dir / "energy-field")],
-        "fire_ball": [crop_and_resize(Image.open(p), pixel_art=True) for p in list_frames(fx_dir / "fire-ball")],
+        "enemy_death": non_empty_frames(fx_dir / "enemy-death"),
+        "slash_h": non_empty_frames(fx_dir / "slash-horizontal"),
+        "slash_c": non_empty_frames(fx_dir / "slash-circular"),
+        "energy_field": non_empty_frames(fx_dir / "energy-field"),
+        "fire_ball": non_empty_frames(fx_dir / "fire-ball"),
     }
     groups.update(extract_gems_row(LEGACY / "Misc" / "gems" / "spritesheets" / "gems-spritesheet.png"))
     return pack_atlas(groups, OUT / "fx.webp", OUT / "fx.json", max_width=1024, lossless=True)
@@ -393,7 +392,6 @@ def build_env():
         "s2_rocks": env / "mist-forest-background" / "layers" / "mist-forest-background-rocks.png",
         "s2_tree1": env / "HauntedForest" / "Layers" / "Props" / "tree.png",
         "s2_tree2": env / "HauntedForest" / "Layers" / "Props" / "tree-2.png",
-        "s2_pillars": env / "HauntedForest" / "Layers" / "Props" / "pillars.png",
         "s2_tiles": env / "mist-forest-background" / "layers" / "mist-forest-background-tiles.png",
         # Stage 3: Old Dark Castle
         "s3_bg": env / "Old-dark-Castle-tileset-Files" / "PNG" / "old-dark-castle-interior-background.png",

@@ -39,11 +39,22 @@ function TouchKey({ className, label, sub, keyName, onPress, onRelease, children
   );
 }
 
-export function MobileControls({ onTouchStartKey, onTouchEndKey, specialReadyPct = 1, onSpecial }) {
+export const MobileControls = React.memo(function MobileControls({ onTouchStartKey, onTouchEndKey, specialReadyPct = 1, onSpecial }) {
   const ready = specialReadyPct >= 0.999;
   const r = 27;
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - Math.max(0, Math.min(1, specialReadyPct)));
+
+  const handleSpecialDown = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if unsupported
+    }
+    if (onSpecial) onSpecial();
+  };
 
   return (
     <div className="mobile-touch-gamepad">
@@ -68,11 +79,7 @@ export function MobileControls({ onTouchStartKey, onTouchEndKey, specialReadyPct
         <button
           type="button"
           className={`touch-btn action-special ${ready ? 'is-ready' : 'is-cooling'}`}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (onSpecial) onSpecial();
-          }}
+          onPointerDown={handleSpecialDown}
           onContextMenu={(e) => e.preventDefault()}
           aria-label="Special ability"
         >
@@ -111,4 +118,4 @@ export function MobileControls({ onTouchStartKey, onTouchEndKey, specialReadyPct
       </div>
     </div>
   );
-}
+});

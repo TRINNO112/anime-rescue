@@ -18,15 +18,26 @@ export function StartCarousel({
   const [showAttack, setShowAttack] = useState(false);
   const brandTapRef = useRef({ count: 0, lastAt: 0 });
 
-  // Subtle sprite idle/attack animation tick for the featured carousel character
+  // Subtle sprite idle/attack animation tick (paused while tab is hidden)
   useEffect(() => {
-    const id = setInterval(() => setAnimFrame((f) => f + 1), 130);
+    const id = setInterval(() => {
+      if (!document.hidden) setAnimFrame((f) => f + 1);
+    }, 130);
     return () => clearInterval(id);
   }, []);
 
   const current = CHARACTERS[activeIdx] || CHARACTERS[0];
   const group = showAttack ? current.attackGroup : current.previewGroup;
-  const spriteStyle = getAtlasPreviewStyle(current.atlasKey, group, animFrame, 118);
+  const rawStyle = getAtlasPreviewStyle(current.atlasKey, group, animFrame, 118, 152);
+  const spriteStyle = rawStyle
+    ? {
+        ...rawStyle,
+        position: 'absolute',
+        bottom: '10px',
+        left: '50%',
+        transform: `translateX(-50%)${rawStyle.transform === 'scaleX(-1)' ? ' scaleX(-1)' : ''}`,
+      }
+    : null;
 
   const step = (delta) => {
     setShowAttack(false);
@@ -58,7 +69,13 @@ export function StartCarousel({
 
       {/* Top Bar inside safe area */}
       <header className="start-topbar">
-        <div className="start-brand" onClick={handleBrandTap} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && handleBrandTap()}>
+        <div
+          className="start-brand"
+          onClick={handleBrandTap}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleBrandTap()}
+        >
           <span className="ts-title-main">AKARI&rsquo;S</span>
           <span className="ts-title-sub">BIRTHDAY RESCUE MISSION</span>
         </div>
@@ -94,7 +111,7 @@ export function StartCarousel({
             onClick={() => setShowAttack((s) => !s)}
             role="button"
             tabIndex={0}
-            onKeyDown={(e) => e.key === 'Enter' && setShowAttack((s) => !s)}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setShowAttack((s) => !s)}
             title="Tap to preview attack!"
           >
             <div className="car-pedestal" />

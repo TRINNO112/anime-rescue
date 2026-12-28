@@ -25,6 +25,8 @@ const RESCUE_DIALOGUES = {
 
 export const lastOkBtnBounds = { x: 0, y: 0, w: 0, h: 0, viewW: 1000, viewH: 500 };
 
+const _wrapCache = { key: '', lines: [] };
+
 export function drawRescueCutscene(ctx, cutsceneData, viewW, viewH, frames) {
   if (!cutsceneData || !cutsceneData.active || !cutsceneData.char) return;
 
@@ -44,18 +46,15 @@ export function drawRescueCutscene(ctx, cutsceneData, viewW, viewH, frames) {
   const fontSize = compact ? 12 : 14;
   const lineH = compact ? 18 : 21;
   const cardH = compact ? 116 : 132;
-  const cardX = (viewW - cardW) / 2;
-  const cardY = viewH - cardH - 38;
+  const cardX = Math.round((viewW - cardW) / 2);
+  const cardY = Math.round(viewH - cardH - 38);
 
   // Showcase animated attack sprite above the dialogue box
   const flipMap = (atlases.companions && atlases.companions.flipDefault) || {};
   const atkGroup = `${char.id}_attack`;
   const spriteY = Math.max(150, cardY - 14);
   const auraR = compact ? 52 : 66;
-  const grad = ctx.createRadialGradient(viewW / 2, spriteY - 52, 8, viewW / 2, spriteY - 52, auraR);
-  grad.addColorStop(0, `${char.color}66`);
-  grad.addColorStop(1, 'transparent');
-  ctx.fillStyle = grad;
+  ctx.fillStyle = `${char.color}2e`;
   ctx.beginPath();
   ctx.arc(viewW / 2, spriteY - 52, auraR, 0, Math.PI * 2);
   ctx.fill();
@@ -95,7 +94,7 @@ export function drawRescueCutscene(ctx, cutsceneData, viewW, viewH, frames) {
   ctx.textBaseline = 'middle';
   ctx.fillText(dialog.avatar, portCx, portCy + 1);
 
-  // Wrapped speech text
+  // Cached word-wrapped speech text
   const textX = portCx + portR + 16;
   const maxTextW = cardW - (textX - cardX) - 22;
   ctx.textAlign = 'left';
@@ -106,20 +105,29 @@ export function drawRescueCutscene(ctx, cutsceneData, viewW, viewH, frames) {
 
   ctx.fillStyle = '#f8fafc';
   ctx.font = `600 ${fontSize}px Outfit, system-ui, sans-serif`;
-  const words = dialog.speech.split(' ');
-  let line = '';
-  let ly = cardY + 52;
-  for (let i = 0; i < words.length; i++) {
-    const test = line + words[i] + ' ';
-    if (ctx.measureText(test).width > maxTextW && i > 0) {
-      ctx.fillText(line.trim(), textX, ly);
-      line = words[i] + ' ';
-      ly += lineH;
-    } else {
-      line = test;
+  const wrapKey = `${char.id}|${maxTextW}|${fontSize}`;
+  if (_wrapCache.key !== wrapKey) {
+    const words = dialog.speech.split(' ');
+    const lines = [];
+    let line = '';
+    for (let i = 0; i < words.length; i++) {
+      const test = line + words[i] + ' ';
+      if (ctx.measureText(test).width > maxTextW && i > 0) {
+        lines.push(line.trim());
+        line = words[i] + ' ';
+      } else {
+        line = test;
+      }
     }
+    if (line.trim()) lines.push(line.trim());
+    _wrapCache.key = wrapKey;
+    _wrapCache.lines = lines;
   }
-  if (line.trim()) ctx.fillText(line.trim(), textX, ly);
+  let ly = cardY + 52;
+  for (let i = 0; i < _wrapCache.lines.length; i++) {
+    ctx.fillText(_wrapCache.lines[i], textX, ly);
+    ly += lineH;
+  }
 
   // OK button
   const btnW = 148;
@@ -151,8 +159,8 @@ export function drawRescueCutscene(ctx, cutsceneData, viewW, viewH, frames) {
 export function isInsideCutsceneDismiss(clickX, clickY, canvasEl) {
   if (!canvasEl) return true;
   const rect = canvasEl.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return false;
   const cx = ((clickX - rect.left) / rect.width) * lastOkBtnBounds.viewW;
   const cy = ((clickY - rect.top) / rect.height) * lastOkBtnBounds.viewH;
-  // Allow tapping anywhere on the dialogue card / OK button to dismiss comfortably on phones
   return cx >= 0 && cy >= 0 && cx <= lastOkBtnBounds.viewW && cy <= lastOkBtnBounds.viewH;
 }

@@ -231,13 +231,13 @@ export const STAGES = [
     ],
     enemies: [
       { type: 'toad', x: 460, y: 378, range: 110 },
-      { type: 'werewolf', x: 700, y: 370, range: 130 },
+      { type: 'werewolf', x: 700, y: 370, range: 100 },
       { type: 'ghost', x: 1040, y: 250, range: 130 },
       { type: 'toad', x: 1420, y: 378, range: 130 },
       { type: 'werewolf', x: 1720, y: 370, range: 140 },
       { type: 'ghost', x: 2280, y: 220, range: 140 },
       { type: 'toad', x: 2580, y: 378, range: 120 },
-      { type: 'werewolf', x: 2840, y: 370, range: 120 },
+      { type: 'werewolf', x: 2840, y: 370, range: 90 },
     ],
     boss: {
       id: 'ogre',
@@ -305,7 +305,7 @@ export const STAGES = [
     ],
     enemies: [
       { type: 'ghost', x: 420, y: 260, range: 130 },
-      { type: 'nightmare', x: 630, y: 368, range: 140 },
+      { type: 'nightmare', x: 630, y: 368, range: 100 },
       { type: 'eyedemon', x: 960, y: 220, range: 160 },
       { type: 'nightmare', x: 1320, y: 368, range: 160 },
       { type: 'ghost', x: 1660, y: 240, range: 130 },

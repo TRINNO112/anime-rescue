@@ -1,6 +1,6 @@
 import React from 'react';
 
-export function HUD({
+export const HUD = React.memo(function HUD({
   hp,
   maxHp,
   score,
@@ -18,16 +18,21 @@ export function HUD({
   onToggleFullscreen,
   onPause,
 }) {
+  const hearts = [];
+  for (let i = 0; i < maxHp; i++) {
+    hearts.push(
+      <span key={i} className={`hud-heart ${i < hp ? 'is-full' : 'is-empty'}`}>
+        ♥
+      </span>
+    );
+  }
+
   return (
     <div className="hud-overlay">
       {/* Top Left: Hearts, Stage badge & rescued ally glyphs */}
       <div className="hud-cluster hud-left">
-        <div className="hud-hearts" aria-label={`Health ${hp} of ${maxHp}`}>
-          {Array.from({ length: maxHp }).map((_, i) => (
-            <span key={i} className={`hud-heart ${i < hp ? 'is-full' : 'is-empty'}`}>
-              ♥
-            </span>
-          ))}
+        <div className="hud-hearts" role="img" aria-label={`Health ${hp} of ${maxHp}`}>
+          {hearts}
         </div>
         <div className="hud-meta-row">
           <span className="hud-chip hud-stage-chip">
@@ -97,4 +102,4 @@ export function HUD({
       </div>
     </div>
   );
-}
+});

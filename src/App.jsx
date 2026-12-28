@@ -69,14 +69,24 @@ function App() {
   const runPreload = useCallback(() => {
     setLoadErr('');
     setLoadPct(5);
-    preloadAllAssets((pct) => setLoadPct(Math.round(pct * 0.85)))
+    let cancelled = false;
+    let doneTimer = null;
+    preloadAllAssets((pct) => {
+      if (!cancelled) setLoadPct(Math.round(pct * 0.85));
+    })
       .then(({ errors }) => {
+        if (cancelled) return;
         if (errors.length > 0) {
           setLoadErr(`${errors.length} asset(s) failed to load.`);
+          setLoadPct(100);
+          return;
         }
         const finish = () => {
+          if (cancelled) return;
           setLoadPct(100);
-          setTimeout(() => setIsLoaded(true), 240);
+          doneTimer = setTimeout(() => {
+            if (!cancelled) setIsLoaded(true);
+          }, 240);
         };
         if (document.fonts?.ready) {
           document.fonts.ready.then(finish).catch(finish);
@@ -85,13 +95,15 @@ function App() {
         }
       })
       .catch(() => {
-        setLoadErr('Could not load game assets. Check your connection.');
+        if (!cancelled) setLoadErr('Could not load game assets. Check your connection.');
       });
+    return () => {
+      cancelled = true;
+      if (doneTimer) clearTimeout(doneTimer);
+    };
   }, []);
 
-  useEffect(() => {
-    runPreload();
-  }, [runPreload]);
+  useEffect(() => runPreload(), [runPreload]);
 
   // Developer/QA shortcuts: ?victory=1 or ?stage=1..4 (optional &party=all, &boss=1, &bosshp=N)
   useEffect(() => {
@@ -167,15 +179,23 @@ function App() {
     const muted = synth.toggleMute();
     setIsMuted(muted);
     if (!muted && gameState === 'PLAYING') synth.startBgm(selectedStage);
-    else if (!muted && gameState === 'VICTORY') synth.playVictoryTrack();
     else if (muted) synth.stopSynthBgm();
   }, [gameState, selectedStage]);
+
+  const handlePause = useCallback(() => setIsPaused(true), []);
+  const handleSpecial = useCallback(() => engineRef.current?.triggerSpecial(), []);
+  const handleTouchStartKey = useCallback((k) => {
+    synth.init();
+    keysRef.current[k] = true;
+  }, []);
+  const handleTouchEndKey = useCallback((k) => {
+    keysRef.current[k] = false;
+  }, []);
 
   const startStage = useCallback(
     (stageIdx, opts = {}) => {
       const { atCheckpoint = false, atBoss = false, keepScore = 0, keepRescued = null } = opts;
       clearKeys();
-      // Unlock previously earned companions when jumping straight to later stages
       const defaultRescued = keepRescued || ['muichiro', 'chuuya', 'yuta', 'giyu'].slice(0, stageIdx);
       setSelectedStage(stageIdx);
       setCarriedRescued(defaultRescued);
@@ -193,14 +213,16 @@ function App() {
     [clearKeys, requestFullscreenSafe]
   );
 
-  // Sync Victory track playback & save score
+  // Sync Victory track & stop BGM cleanly across non-playing screens + unmount
   useEffect(() => {
     if (gameState === 'VICTORY') {
       synth.playVictoryTrack();
-    } else if (gameState === 'START') {
+    } else if (gameState === 'START' || gameState === 'STAGE_CLEAR' || gameState === 'GAME_OVER') {
       synth.stopBgm();
     }
   }, [gameState]);
+
+  useEffect(() => () => synth.stopBgm(), []);
 
   // Mount/unmount decoupled game engine when PLAYING
   useEffect(() => {
@@ -230,9 +252,10 @@ function App() {
         setGameOverInfo({ score, checkpointReached, rescuedIds });
         setGameState('GAME_OVER');
       },
-      onVictory: ({ score, gemsCollected }) => {
+      onVictory: ({ score, gemsCollected, rescuedIds }) => {
         const stars = 3;
         setSaveData(recordStageClear(selectedStage, score, stars, gemsCollected));
+        setCarriedRescued(rescuedIds);
         setCarriedScore(score);
         setGameState('VICTORY');
       },
@@ -256,6 +279,9 @@ function App() {
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'v' || e.key === 'V') {
+        clearKeys();
+        setIsPaused(false);
+        setCarriedRescued(['muichiro', 'chuuya', 'yuta', 'giyu']);
         setGameState('VICTORY');
         return;
       }
@@ -289,22 +315,29 @@ function App() {
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keysRef.current.right = false;
       if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keysRef.current.jump = false;
       if (e.key === 'x' || e.key === 'X' || e.key === 'j' || e.key === 'J') keysRef.current.attack = false;
+      if (e.key === 'c' || e.key === 'C' || e.key === 'k' || e.key === 'K' || e.key === 'Shift') {
+        keysRef.current.special = false;
+      }
     };
 
-    const onBlur = () => clearKeys();
+    const onVisibility = () => {
+      if (document.hidden) clearKeys();
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('blur', onBlur);
+    window.addEventListener('blur', clearKeys);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('blur', clearKeys);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [gameState, toggleFullscreen, clearKeys]);
 
   const alliesFreedCount = useMemo(
-    () => Math.max(4, hud.rescuedList.length),
-    [hud.rescuedList.length]
+    () => Math.max(hud.rescuedList.length, carriedRescued.length, 4),
+    [hud.rescuedList.length, carriedRescued.length]
   );
 
   return (
@@ -404,19 +437,14 @@ function App() {
             isFullscreen={isFullscreen}
             onToggleAudio={toggleAudio}
             onToggleFullscreen={toggleFullscreen}
-            onPause={() => setIsPaused(true)}
+            onPause={handlePause}
           />
 
           <MobileControls
             specialReadyPct={hud.specialReadyPct}
-            onSpecial={() => engineRef.current?.triggerSpecial()}
-            onTouchStartKey={(k) => {
-              synth.init();
-              keysRef.current[k] = true;
-            }}
-            onTouchEndKey={(k) => {
-              keysRef.current[k] = false;
-            }}
+            onSpecial={handleSpecial}
+            onTouchStartKey={handleTouchStartKey}
+            onTouchEndKey={handleTouchEndKey}
           />
 
           {isPaused && (
